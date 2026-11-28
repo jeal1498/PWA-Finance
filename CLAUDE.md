@@ -72,6 +72,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v226:** días del calendario cuadrados 1×1 (`aspect-ratio`) y la tarjeta «Todo el mes» se quitó: ahora es el **pie del calendario** (`calResumen()`, fila de 30 px: «Todo el mes · N pagos» + Pendiente; con un día elegido muestra ese día y tocarlo vuelve al mes).
 
+**v227: imagen del mes nueva** (Ajustes → Imágenes → Mes, `monthMarkup()`/`monthImages()`, estilos `MI_CSS`): siempre en oscuro, 720 px de ancho, del mes que se ve en la app (solo los pagos de ese mes, sin atrasados de otros). Encabezado con Total, Por semana y Por día (lun–sáb = días del mes sin domingos), calendario de temperatura con total semanal, pagos por semana (franja y tinte de categoría, subtotal por semana, ≥ $2,000 en negrita), «Lo más grande» (3) y «Por categoría». Se corta en páginas de 800 px × 2 entre bloques de semana (`.mi-cut`) para WhatsApp.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
