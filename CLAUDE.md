@@ -70,6 +70,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v225: Calendario de temperatura** (reemplaza el mapa verde-amarillo-rojo de v221): celdas redondeadas y separadas (4 px); $0 = azul apagado (`--cal-zero`); con pagos, amarillo → ámbar → naranja → rojo según lo que vence (`calColor()`, escala de raíz cuadrada respecto al día más pesado del mes, `HEAT`); hoy con contorno; sin puntos; la columna Total lleva una barrita relativa a la semana más pesada.
 
+**v226:** días del calendario cuadrados 1×1 (`aspect-ratio`) y la tarjeta «Todo el mes» se quitó: ahora es el **pie del calendario** (`calResumen()`, fila de 30 px: «Todo el mes · N pagos» + Pendiente; con un día elegido muestra ese día y tocarlo vuelve al mes).
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).

@@ -1405,3 +1405,13 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .cal-grid.wk .cal-tot { min-height: 60px; }
 .cal-tot em { display: block; width: 30px; height: 3px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
 .cal-tot em s { display: block; height: 100%; background: var(--muted); border-radius: 2px; }
+
+/* Calendario (v226): días cuadrados 1×1 y «Todo el mes» integrado como pie de la tarjeta. */
+.cal-d, .cal-grid.wk .cal-d { height: auto; aspect-ratio: 1; grid-template-rows: 22px 13px; }
+.cal-f { min-height: 0; aspect-ratio: 1; }
+.cal-tot, .cal-grid.wk .cal-tot { min-height: 0; }
+.cal-res { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 30px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line-2); background: none; color: var(--ink); font-family: var(--font); font-variant-numeric: tabular-nums; text-align: left; }
+.cal-res:disabled { opacity: 1; }
+.cal-res span { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cal-res em { margin-left: 6px; font-style: normal; font-weight: 500; letter-spacing: .02em; text-transform: none; }
+.cal-res b { font-size: 14px; font-weight: 800; }
