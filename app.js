@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v224';
+const APP_VERSION = 'v225';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -576,8 +576,8 @@ function pagosTable(b, conMes = true) {
 /* Calendario del mes (siempre todo el mes, sin filtros): cada día con pagos lleva una barrita del color de su peor estatus que se llena con lo abonado; al tocar un día la tabla muestra solo sus pagos. */
 const DOT = { Vencido: 'danger', Pendiente: 'warn', Pagado: 'ok' }, DOT_RANK = { Vencido: 0, Pendiente: 1, Pagado: 2 };
 /* Celda de un día (mes y semana): número, puntos (uno por pago, máx. 3) y lo que vence ese día con el color de su peor estatus. */
-/* Mapa de calor (v221): cada día se pinta según lo que vence ese día. Verde = $0 (sin pagos), amarillo = la mediana de los días con pagos, rojo = el día más pesado del mes. */
-const HEAT = { g: [0x57, 0xBB, 0x8A], y: [0xFF, 0xD6, 0x66], r: [0xE6, 0x7C, 0x73] };
+/* Calendario de temperatura (v225): $0 = azul apagado (--cal-zero); con pagos sube de amarillo a ámbar, naranja y rojo según lo que vence, en escala de raíz cuadrada respecto al día más pesado del mes. */
+const HEAT = [[0, [253, 236, 150]], [.4, [248, 184, 72]], [.72, [241, 115, 62]], [1, [222, 52, 62]]];
 let calEsc = { med: 0, hi: 0 };
 const montoDia = list => { const pend = sum(list, 'pendiente'); return pend > 0 ? pend : sum(list, 'imp'); };
 function calEscala(items) {
@@ -587,12 +587,13 @@ function calEscala(items) {
   calEsc = { med: v.length ? v[Math.floor(v.length / 2)] : 0, hi: v.length ? v[v.length - 1] : 0 };
 }
 function calColor(v) {
-  const mez = (a, b, t) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`, { med, hi } = calEsc;
-  if (!hi || v <= 0) return mez(HEAT.g, HEAT.g, 0);
-  return v <= med ? mez(HEAT.g, HEAT.y, v / med) : mez(HEAT.y, HEAT.r, (v - med) / (hi - med));
+  const { hi } = calEsc;
+  if (!hi || v <= 0) return 'var(--cal-zero)';
+  const t = Math.sqrt(Math.min(1, v / hi)), i = Math.max(1, HEAT.findIndex(h => t <= h[0])), [t0, a] = HEAT[i - 1], [t1, c] = HEAT[i], k = (t - t0) / (t1 - t0);
+  return `rgb(${a.map((x, j) => Math.round(x + (c[j] - x) * k)).join(',')})`;
 }
 const CAL_DIAS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
-const calTotal = (v, wd = '') => `<span class="cal-tot${v ? '' : ' cero'}" aria-label="Total de la semana: ${v ? fmtMoney(v) : 'sin pagos'}">${wd}<b>${v ? kilo(v) : '—'}</b></span>`;
+const calTotal = (v, wd = '', max = 0) => `<span class="cal-tot${v ? '' : ' cero'}" aria-label="Total de la semana: ${v ? fmtMoney(v) : 'sin pagos'}">${wd}<b>${v ? kilo(v) : '—'}</b>${max && v ? `<em><s style="width:${Math.round(v / max * 100)}%"></s></em>` : ''}</span>`;
 const kilo = n => n >= 1000 ? `${String(Math.round(n / 100) / 10).replace(/\.0$/, '')}k` : String(Math.round(n));
 function celdaDia(iso, list, hoy, d, mo, wd = '') {
   let est = '', monto = '', aria = '', dots = '', v = 0;
@@ -603,7 +604,7 @@ function celdaDia(iso, list, hoy, d, mo, wd = '') {
     dots = list.slice(0, 3).map(m => `<i class="${DOT[m.estado]}"></i>`).join('');
     aria = `, ${plural(list.length, 'pago', 'pagos')}, ${pend > 0 ? 'pendiente ' + fmtMoney(pend) : 'pagado'}`;
   }
-  return `<button type="button" class="cal-d${est ? ' ' + est : ''}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${calColor(v)}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
+  return `<button type="button" class="cal-d${est ? ' ' + est : ' z'}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${calColor(v)}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
 }
 /* Pie del calendario: leyenda de colores y selector Mes | Semana. */
 const calPie = () => '';  // v224: se quitó el pie (escala, Hoy y Mes | Semana)
@@ -620,8 +621,8 @@ function calendarioHTML(b, pliegue = '') {
   const cells = [...CAL_DIAS, 'Total'].map(d => `<span class="cal-wd" aria-hidden="true">${d}</span>`);
   const diasAnt = new Date(y, mo, 0).getDate(), porFecha = new Map();
   movimientos.map(procesar).forEach(m => (porFecha.get(m.fecha) || porFecha.set(m.fecha, []).get(m.fecha)).push(m));
-  const totalSem = ini => calTotal(Array.from({ length: 7 }, (_, i) => montoDia(porFecha.get(toISO(new Date(y, mo, ini + i))) || [])).reduce((t, x) => t + x, 0));
-  const filas = Math.ceil((offset + n) / 7);
+  const semV = ini => Array.from({ length: 7 }, (_, i) => montoDia(porFecha.get(toISO(new Date(y, mo, ini + i))) || [])).reduce((t, x) => t + x, 0);
+  const filas = Math.ceil((offset + n) / 7), maxSem = Math.max(1, ...Array.from({ length: filas }, (_, r) => semV(1 - offset + r * 7))), totalSem = ini => calTotal(semV(ini), '', maxSem);
   for (let i = 0; i < filas * 7; i++) {
     const d = i - offset + 1;
     if (d < 1) cells.push(`<span class="cal-f" aria-hidden="true">${diasAnt + d}</span>`);

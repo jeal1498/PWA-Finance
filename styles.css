@@ -32,7 +32,7 @@
   --ink-2: #C9C9C2;
   --muted: #A3A3AD;
   --on-ink: #0C0C10;
-  --heat-g: #57BB8A; --heat-y: #FFD666; --heat-r: #E67C73; --heat-ink: #0C0C10; --heat-ink-inv: #F4F4EF;
+  --cal-zero: #1D2733; --cal-zero-ink: #7F90A4; --cal-off: #121217; --cal-off-ink: #51515B; --heat-ink: #0C0C10; --heat-ink-inv: #F4F4EF;
   --accent: #F4F4EF;
   --on-accent: #0C0C10;
   --focus: #F4F4EF;
@@ -61,6 +61,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
+    --cal-zero: #E3EAF1; --cal-zero-ink: #5E6B7A; --cal-off: #EDEDE8; --cal-off-ink: #A4A4AD;
     --bg: #F4F4EF;
     --surface: #FFFFFF;
     --surface-2: #ECECE6;
@@ -1377,7 +1378,6 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .cal-d:focus-visible { outline-color: var(--heat-ink); outline-offset: -3px; }
 .cal-f { display: grid; place-items: center; background: var(--surface); color: var(--muted); font: 700 14px var(--font); opacity: .5; min-height: 46px; }
 .cal-lg { align-items: center; gap: 10px; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
-.cal-lg .cal-esc { flex: 1; width: auto; height: 10px; border-radius: 5px; border: 1px solid var(--line-2); background: linear-gradient(90deg, var(--heat-g), var(--heat-y), var(--heat-r)); }
 /* Calendario (v222): la semana empieza en domingo y una octava columna suma lo que vence en la semana. */
 .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.15fr); }
 .cal-tot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 46px; background: var(--tile); color: var(--ink); font-family: var(--font); font-variant-numeric: tabular-nums; }
@@ -1387,3 +1387,21 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .cal-grid > .cal-wd:nth-child(8) { letter-spacing: .02em; }
 .cal-d .cal-wd { background: none; color: var(--heat-ink); opacity: .7; }
 .cal-tot .cal-wd { background: none; color: var(--muted); line-height: 12px; }
+
+/* Calendario de temperatura (v225): celdas redondeadas y separadas; $0 en azul apagado; hoy con contorno; sin puntos; total semanal con barrita. */
+.cal-grid { gap: 4px; padding: 8px; background: none; border-bottom: 0; }
+.cal-grid.wk { padding: 8px; }
+.cal-wd { background: none; }
+.cal-d { height: 52px; grid-template-rows: 26px 14px; border-radius: 11px; }
+.cal-grid.wk .cal-d { height: 60px; }
+.cal-d.z { color: var(--cal-zero-ink); }
+.cal-d.z .cal-n { color: var(--cal-zero-ink); }
+.cal-dots { display: none; }
+.cal-d.hoy::after { content: ""; position: absolute; top: -2px; right: -2px; bottom: -2px; left: -2px; width: auto; height: auto; margin: 0; border-radius: 13px; border: 2px solid var(--ink); background: none; pointer-events: none; }
+.cal-d.hoy .cal-n { background: none; color: inherit; }
+.cal-d[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tile), 0 0 0 4px var(--muted); }
+.cal-f { background: var(--cal-off); color: var(--cal-off-ink); opacity: 1; border-radius: 11px; min-height: 52px; }
+.cal-tot { background: none; min-height: 52px; gap: 6px; }
+.cal-grid.wk .cal-tot { min-height: 60px; }
+.cal-tot em { display: block; width: 30px; height: 3px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+.cal-tot em s { display: block; height: 100%; background: var(--muted); border-radius: 2px; }

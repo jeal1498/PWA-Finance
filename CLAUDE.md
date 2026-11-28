@@ -68,6 +68,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v224:** se quitó el pie del Calendario (escala «$0 — máximo», botón Hoy y selector Mes | Semana): `calPie()` devuelve vacío y el calendario queda siempre en vista Mes.
 
+**v225: Calendario de temperatura** (reemplaza el mapa verde-amarillo-rojo de v221): celdas redondeadas y separadas (4 px); $0 = azul apagado (`--cal-zero`); con pagos, amarillo → ámbar → naranja → rojo según lo que vence (`calColor()`, escala de raíz cuadrada respecto al día más pesado del mes, `HEAT`); hoy con contorno; sin puntos; la columna Total lleva una barrita relativa a la semana más pesada.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
