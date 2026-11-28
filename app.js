@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v227';
+const APP_VERSION = 'v228';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1387,7 +1387,8 @@ const MI_CSS = `
 .mi .t b{font-size:15px;font-weight:800}
 .mi .t em{display:block;width:60%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .mi .t em s{display:block;height:100%;background:var(--mute);border-radius:2px;text-decoration:none}
-.mi .wk{margin-bottom:14px;border-radius:14px;overflow:hidden;background:var(--row)}
+.mi .cols{column-count:2;column-gap:14px}
+.mi .wk{break-inside:avoid;margin-bottom:14px;border-radius:14px;overflow:hidden;background:var(--row)}
 .mi .wh{display:flex;justify-content:space-between;align-items:baseline;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line)}
 .mi .wh span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .mi .wh b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -1458,16 +1459,15 @@ function monthMarkup() {
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
     <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(tot / (nDias / 7))}</b></div><div><span>Por día (lun–sáb)</span><b>${monR(tot / habiles)}</b></div></div></div>
     <section class="mi-cut"><h2 class="sec">Calendario · más caliente = día más pesado</h2><div class="card"><div class="g">${grid}</div></div></section>
-    <section class="mi-cut"><h2 class="sec">Por semana</h2>${wk}</section>
+    <section class="mi-cut"><h2 class="sec">Por semana</h2><div class="cols">${wk}</div></section>
     <section class="pie mi-cut"><div><h2 class="sec">Lo más grande</h2>${top.map(m => `<div class="it" data-mc="${esc(cat(m))}"><span><i class="dot"></i>${esc(m.conc)}</span><b>${mon(m.imp)}</b><em>${dia(m)} de ${mes} · ${pct(m.imp)} del mes</em></div>`).join('')}</div>
     <div><h2 class="sec">Por categoría</h2>${CL.map(([k, v]) => `<div class="it" data-mc="${esc(k)}"><span>${esc(k)}</span><b>${monR(v)} · ${pct(v)}</b><div class="bar"><s style="width:${Math.round(v / CL[0][1] * 100)}%"></s></div></div>`).join('')}</div></section>
     <p class="foot">Montos = importe de cada pago · semanas de domingo a sábado</p>`;
   return new XMLSerializer().serializeToString(box);
 }
 
-/* WhatsApp reduce toda imagen a ~1600 px de largo (y la pixela si es más larga), así que el mes sale en
-   páginas de 800 px de alto × escala 2 = 1600 px, cortadas entre renglones. */
-const PAGE_H = 800, IMG_SC = 2;
+/* La imagen del mes sale en una sola pieza (ancho × escala 2). */
+const IMG_SC = 2;
 
 async function monthImages() {
   const theme = 'dark';
@@ -1477,22 +1477,13 @@ async function monthImages() {
   fr.style.cssText = `position:fixed;left:-9999px;top:0;width:${IMG_W}px;height:100px;border:0`;
   fr.srcdoc = `<!DOCTYPE html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${css}</style></head><body>${markup}</body></html>`;
   document.body.appendChild(fr);
-  let H, cuts;
+  let H;
   try {
     await new Promise(r => { fr.onload = r; });
     await fr.contentDocument.fonts.ready;
-    const box = fr.contentDocument.body.firstElementChild, top = box.getBoundingClientRect().top;
-    H = Math.ceil(box.getBoundingClientRect().height);
-    cuts = [...fr.contentDocument.querySelectorAll('.mi-cut')].map(r => Math.ceil(r.getBoundingClientRect().bottom - top));
+    H = Math.ceil(fr.contentDocument.body.firstElementChild.getBoundingClientRect().height);
   } finally { fr.remove(); }
-  // Páginas: cada corte cae en el último renglón que cabe; la última página lleva el resto.
-  const pages = [];
-  for (let y = 0; y < H;) {
-    const fit = cuts.filter(c => c > y && c - y <= PAGE_H);
-    const end = H - y <= PAGE_H * 1.15 ? H : (fit.length ? fit[fit.length - 1] : Math.min(H, y + PAGE_H));
-    pages.push([y, end]);
-    y = end;
-  }
+  const pages = [[0, H]];  // v228: siempre una sola imagen
   // El SVG se rasteriza ya a su tamaño final (ancho × escala), sin escalar un mapa de bits pequeño.
   const W = IMG_W * IMG_SC, Hs = H * IMG_SC;
   const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hs}" viewBox="0 0 ${IMG_W} ${H}" data-theme="${theme}"><foreignObject x="0" y="0" width="${IMG_W}" height="${H}"><style><![CDATA[${css}]]></style>${markup}</foreignObject></svg>`;
