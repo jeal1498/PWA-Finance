@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v230';
+const APP_VERSION = 'v231';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1371,7 +1371,7 @@ const MI_CSS = `
 .mi h1{font:800 30px/1 'Bricolage Grotesque','DM Sans',sans-serif;margin:0;white-space:nowrap}
 .mi .top small{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-top:6px}
 .mi .kp{display:flex;gap:8px}
-.mi .kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.mi .kp div{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .mi .kp span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .mi .kp b{display:block;font-size:21px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
 .mi .sec{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:0 0 9px}
@@ -1457,7 +1457,7 @@ function monthMarkup() {
   const pct = v => `${Math.round(v / tot * 100)} %`;
   const ini = dias.reduce((a, c) => Math.min(a, c)), fin = dias.reduce((a, c) => Math.max(a, c));
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
-    <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(tot / (nDias / 7))}</b></div><div><span>Por día (lun–sáb)</span><b>${monR(tot / habiles)}</b></div></div></div>
+    <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(tot / (nDias / 7))}</b></div><div><span>Por día</span><b>${monR(tot / habiles)}</b></div></div></div>
     <section class="mi-cut"><h2 class="sec">Calendario · más caliente = día más pesado</h2><div class="card"><div class="g">${grid}</div></div></section>
     <section class="mi-cut"><h2 class="sec">Por semana</h2><div class="cols">${wk}</div></section>
     <section class="pie mi-cut"><div><h2 class="sec">Lo más grande</h2>${top.map(m => `<div class="it" data-mc="${esc(cat(m))}"><span><i class="dot"></i>${esc(m.conc)}</span><b>${mon(m.imp)}</b><em>${dia(m)} de ${mes} · ${pct(m.imp)} del mes</em></div>`).join('')}</div>
