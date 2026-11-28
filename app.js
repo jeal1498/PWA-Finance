@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v225';
+const APP_VERSION = 'v226';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -632,15 +632,22 @@ function calendarioHTML(b, pliegue = '') {
   }
   return `<div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pt cal">
-      <div class="cal-grid">${cells.join('')}</div>${pliegue}
+      <div class="cal-grid">${cells.join('')}</div>${calResumen(b)}${pliegue}
     </div>`;
+}
+
+/* Pie del calendario (v226): «Todo el mes» o el día elegido, con sus pagos y el pendiente; tocarlo con un día elegido vuelve al mes. */
+function calResumen(b) {
+  const dia = state.calDia ? b.base.filter(m => m.fecha === state.calDia) : null, f = dia && parseDate(state.calDia);
+  const titulo = dia ? `${DIAS[f.getDay()][0].toUpperCase()}${DIAS[f.getDay()].slice(1)} ${f.getDate()}` : 'Todo el mes', list = dia || b.base;
+  return `<button type="button" class="cal-res" data-action="cal-dia" data-dia=""${dia ? '' : ' disabled'}><span>${titulo}<em>${list.length ? plural(list.length, 'pago', 'pagos') : 'Sin pagos'}</em></span><b>${fmtMoney(sum(list, 'pendiente'))}</b></button>`;
 }
 
 /* Pagos del día elegido en el calendario. */
 function diaHTML(b) {
   const dia = b.base.filter(m => m.fecha === state.calDia), f = parseDate(state.calDia);
   const titulo = `${DIAS[f.getDay()][0].toUpperCase()}${DIAS[f.getDay()].slice(1)} ${f.getDate()}`;
-  return `${resumenCal(titulo, dia, true)}
+  return `${state.provMes ? '' : resumenCal(titulo, dia, true)}
     ${dia.length ? pagosTable({ items: dia }, false) : `<div class="empty"><strong>Sin pagos este día</strong></div>`}`;
 }
 
@@ -716,7 +723,7 @@ function renderCalendario() {
   if (state.calDia) { $('#list').innerHTML = cal + diaHTML(b); return; }
   const items = state.provMes ? base : base.filter(m => toISO(m.date) >= toISO(lunes) && toISO(m.date) <= toISO(domingo));
   const titulo = state.provMes ? 'Todo el mes' : state.provOff === 0 ? 'Esta semana' : `Semana del ${lunes.getDate()} ${MESES_CORTO[lunes.getMonth()]}`;
-  if (items.length) { $('#list').innerHTML = cal + resumenCal(titulo, items, false) + pagosTable({ base, items }, false); return; }
+  if (items.length) { $('#list').innerHTML = cal + (state.provMes ? '' : resumenCal(titulo, items, false)) + pagosTable({ base, items }, false); return; }
   $('#list').innerHTML = cal + `<div class="empty"><strong>${state.provMes ? 'Sin pagos' : 'Sin pagos esta semana'}</strong>${state.provMes ? '' : 'Despliega el mes para ver todos.'}</div>`;
 }
 
