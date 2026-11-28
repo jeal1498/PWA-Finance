@@ -790,11 +790,21 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger); }
 [data-cat="Personal"] { --cc: 244 114 182; --ca: .22; }
 [data-cat="Familia"] { --cc: 45 212 191; --ca: .20; }
 
-/* Filas en dos colores: todas en un gris liso (ícono de categoría en gris) y las atrasadas con tinte rojo y franja. */
-.pt-row, .pt-row[data-cat] { background: var(--row); border-top-color: var(--line); }
+/* Filas con tinte y franja de su categoría (v223); las atrasadas conservan la categoría y marcan fecha y franja en rojo. */
+.pt-row, .pt-row[data-cat] { background: color-mix(in srgb, rgb(var(--cc, var(--ink-rgb))) 15%, var(--row)); box-shadow: inset 4px 0 0 rgb(var(--cc, var(--ink-rgb))); border-top-color: var(--line); }
 .pt-row:active { filter: brightness(1.3); }
-.pt-row.v, .pt-row.v[data-cat] { background: rgb(var(--danger-rgb) / .14); box-shadow: inset 4px 0 0 var(--danger); }
-.pt-row.v .pt-fecha small { color: var(--muted); }
+.pt-row.v, .pt-row.v[data-cat] { box-shadow: inset 4px 0 0 var(--danger); }
+.pt-row.v .pt-fecha small { color: var(--danger-text); }
+@media (prefers-color-scheme: light) {
+  [data-cat="Vivienda"] { --cc: 234 122 28; }
+  [data-cat="Servicios"] { --cc: 100 116 139; }
+  [data-cat="Transporte"] { --cc: 8 145 178; }
+  [data-cat="Finanzas"] { --cc: 37 99 235; }
+  [data-cat="Salud"] { --cc: 192 38 211; }
+  [data-cat="Educación"] { --cc: 124 58 237; }
+  [data-cat="Personal"] { --cc: 219 39 119; }
+  [data-cat="Familia"] { --cc: 13 148 136; }
+}
 
 /* Misma separación (8 px) entre los mosaicos y la tabla que entre los mosaicos. */
 .hero { margin-bottom: 8px; }
