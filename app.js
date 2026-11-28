@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v229';
+const APP_VERSION = 'v230';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1377,14 +1377,14 @@ const MI_CSS = `
 .mi .sec{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:0 0 9px}
 .mi .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
 .mi .g{display:grid;grid-template-columns:repeat(7,1fr) 1.15fr;gap:4px}
-.mi .dow{height:24px;display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
-.mi .c{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-variant-numeric:tabular-nums;color:#0C0C10}
-.mi .c b{font-size:19px;font-weight:800;line-height:1}
-.mi .c i{font-style:normal;font-size:12px;font-weight:700;line-height:1;opacity:.85}
+.mi .dow{height:28px;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
+.mi .c{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-variant-numeric:tabular-nums;color:#0C0C10}
+.mi .c b{font-size:28px;font-weight:800;line-height:1}
+.mi .c i{font-style:normal;font-size:16px;font-weight:700;line-height:1;opacity:.85}
 .mi .c.z{background:var(--zero);color:var(--zero-ink)}.mi .c.z b{font-weight:700}
-.mi .c.off{background:var(--off);color:var(--off-ink)}.mi .c.off b{font-weight:600}
+.mi .c.off{background:var(--off);color:var(--off-ink)}.mi .c.off b{font-size:21px;font-weight:600}
 .mi .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}
-.mi .t b{font-size:15px;font-weight:800}
+.mi .t b{font-size:18px;font-weight:800}
 .mi .t em{display:block;width:60%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .mi .t em s{display:block;height:100%;background:var(--mute);border-radius:2px;text-decoration:none}
 .mi .cols{column-count:2;column-gap:14px}
@@ -1437,13 +1437,13 @@ function monthMarkup() {
       const n = w * 7 + d - off + 1;
       if (n < 1 || n > nDias) { fila += `<div class="c off"><b>${n < 1 ? new Date(y, mo, 0).getDate() + n : n - nDias}</b></div>`; continue; }
       const v = por[n] || 0; s += v;
-      fila += v ? `<div class="c" style="background:${col(v)}"><b>${n}</b><i>${kilo(v)}</i></div>` : `<div class="c z"><b>${n}</b></div>`;
+      fila += v ? `<div class="c" style="background:${col(v)}"><b>${n}</b><i>${monR(v)}</i></div>` : `<div class="c z"><b>${n}</b></div>`;
     }
     sem.push(s); filasG.push(fila);
   }
   const mx = Math.max(...sem);
   const grid = ['D', 'L', 'M', 'M', 'J', 'V', 'S', 'Total'].map(x => `<div class="dow">${x}</div>`).join('')
-    + filasG.map((f, w) => f + `<div class="t"><b>${sem[w] ? kilo(sem[w]) : '—'}</b><em><s style="width:${sem[w] ? Math.round(sem[w] / mx * 100) : 0}%"></s></em></div>`).join('');
+    + filasG.map((f, w) => f + `<div class="t"><b>${sem[w] ? monR(sem[w]) : '—'}</b><em><s style="width:${sem[w] ? Math.round(sem[w] / mx * 100) : 0}%"></s></em></div>`).join('');
   let wk = '';
   for (let w = 0; w < filas; w++) {
     const ini = w * 7 - off + 1, fin = ini + 6, W = L.filter(m => dia(m) >= ini && dia(m) <= fin);
