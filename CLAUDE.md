@@ -66,6 +66,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 - **Imagen**: PNG con Playwright (HTML → `screenshot`, `deviceScaleFactor: 2`, ancho 900–1000 px), estilo familia Checa: fondo `#0C0C10`, filas `#1C1C23`, texto `#F4F4EF`, encabezados en mayúsculas gris `#9A9AA5`, título 800, subtítulo con el rango y la fórmula, cifras tabulares alineadas a la derecha; el **mes más alto** resaltado (`#26262F`, negrita) y, en la tabla de un mes, los montos ≥ $2,000 en negrita; si pasa de ~25 renglones, dos columnas. Se guarda en el scratchpad y se manda con `SendUserFile` (`display: render`) diciendo la ruta completa.
 - Responder corto: la tabla en el chat, luego la imagen si la piden.
 
+**v224:** se quitó el pie del Calendario (escala «$0 — máximo», botón Hoy y selector Mes | Semana): `calPie()` devuelve vacío y el calendario queda siempre en vista Mes.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
