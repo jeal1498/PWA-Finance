@@ -1415,3 +1415,6 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .cal-res span { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cal-res em { margin-left: 6px; font-style: normal; font-weight: 500; letter-spacing: .02em; text-transform: none; }
 .cal-res b { font-size: 14px; font-weight: 800; }
+
+/* Ajustes (v232): tres mosaicos en Imágenes (Mes imagen, Mes PDF, Fondo). */
+.aj-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }

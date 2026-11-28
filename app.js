@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v231';
+const APP_VERSION = 'v232';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1266,6 +1266,7 @@ const ICO = {
 
 
 const AJ_ICONOS = {
+  PDF: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/>',
   IMG: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>',
   PHONE: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   UP: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
@@ -1308,7 +1309,8 @@ function renderPerfil() {
     <div class="aj-grp" id="pareja-grp">${parejaHTML(ultimaPareja.miembros.length ? ultimaPareja : { miembros: cache, enviadas: [] })}</div>
     <h2 class="perfil-h">Imágenes</h2>
     <div class="aj-tiles">
-      <button type="button" class="aj-tile" data-action="share-month">${ajIc(AJ_ICONOS.IMG)}<span><b>Mes</b><small>Para enviar por WhatsApp</small></span></button>
+      <button type="button" class="aj-tile" data-action="share-month">${ajIc(AJ_ICONOS.IMG)}<span><b>Mes</b><small>Imagen</small></span></button>
+      <button type="button" class="aj-tile" data-action="share-month-pdf">${ajIc(AJ_ICONOS.PDF)}<span><b>Mes</b><small>PDF</small></span></button>
       <button type="button" class="aj-tile" data-action="fondo-apartar">${ajIc(AJ_ICONOS.PHONE)}<span><b>Fondo</b><small>Pantalla 9:16</small></span></button>
     </div>
     <h2 class="perfil-h">Datos</h2>
@@ -1469,7 +1471,7 @@ function monthMarkup() {
 /* La imagen del mes sale en una sola pieza (ancho × escala 2). */
 const IMG_SC = 2;
 
-async function monthImages() {
+async function monthImages(tipo = 'image/png') {
   const theme = 'dark';
   const css = await monthCSS(), markup = monthMarkup();
   // Mide la altura real y dónde termina cada renglón con un iframe del mismo ancho (así los media queries coinciden).
@@ -1496,22 +1498,46 @@ async function monthImages() {
     const x = cv.getContext('2d');
     x.fillStyle = bg; x.fillRect(0, 0, cv.width, cv.height);
     x.drawImage(img, 0, y0 * IMG_SC, W, cv.height, 0, 0, W, cv.height);
-    return new Promise(res => cv.toBlob(res, 'image/png'));
+    return new Promise(res => cv.toBlob(res, tipo, 0.95));
   }));
 }
 
-async function shareMonth() {
+/* PDF de una sola página con la imagen del mes (JPEG incrustado, sin librerías): la página mide la mitad de los píxeles, en puntos. */
+async function pdfDeImagen(jpg) {
+  const bmp = await createImageBitmap(jpg), w = bmp.width, h = bmp.height, pw = w / 2, ph = h / 2;
+  bmp.close();
+  const enc = new TextEncoder(), partes = [], offs = [];
+  let len = 0;
+  const add = d => { const u = typeof d === 'string' ? enc.encode(d) : d; partes.push(u); len += u.length; };
+  const obj = (n, d) => { offs[n] = len; add(`${n} 0 obj\n`); add(d); add('\nendobj\n'); };
+  const data = new Uint8Array(await jpg.arrayBuffer()), contenido = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  add('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offs[4] = len; add(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n`); add(data); add('\nendstream\nendobj\n');
+  obj(5, `<< /Length ${contenido.length} >>\nstream\n${contenido}\nendstream`);
+  const xref = len;
+  add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+
+async function shareMonth(pdf = false) {
   const title = `Finanzas · ${MESES[state.month.month]} ${state.month.year}`;
   try {
-    const blobs = await monthImages();
     const base = `finanzas-${state.month.year}-${String(state.month.month + 1).padStart(2, '0')}`;
-    const files = blobs.map((b, i) => new File([b], blobs.length > 1 ? `${base}-${i + 1}.png` : `${base}.png`, { type: 'image/png' }));
+    let files;
+    if (pdf) files = [new File([await pdfDeImagen((await monthImages('image/jpeg'))[0])], `${base}.pdf`, { type: 'application/pdf' })];
+    else {
+      const blobs = await monthImages();
+      files = blobs.map((b, i) => new File([b], blobs.length > 1 ? `${base}-${i + 1}.png` : `${base}.png`, { type: 'image/png' }));
+    }
     if (navigator.canShare?.({ files })) { await navigator.share({ files, title }); return; }
     files.forEach((f, i) => setTimeout(() => {
       const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }, i * 300));
-    toast(files.length > 1 ? `${files.length} imágenes descargadas` : 'Imagen descargada');
+    toast(pdf ? 'PDF descargado' : files.length > 1 ? `${files.length} imágenes descargadas` : 'Imagen descargada');
   } catch (e) { if (e.name !== 'AbortError') toast('No se pudo compartir'); }
 }
 
@@ -2095,6 +2121,7 @@ document.addEventListener('click', async e => {
     case 'backdrop': if (e.target === t) requestClose(); break;
     case 'close-sheet': requestClose(); break;
     case 'share-month': shareMonth(); break;
+    case 'share-month-pdf': shareMonth(true); break;
     case 'fondo': shareFondo(t.dataset); break;
     case 'fondo-apartar': shareFondo(datosFondoApartar()); break;
     case 'invitar': openInvitar(); break;
