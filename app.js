@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v223';
+const APP_VERSION = 'v224';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -606,7 +606,7 @@ function celdaDia(iso, list, hoy, d, mo, wd = '') {
   return `<button type="button" class="cal-d${est ? ' ' + est : ''}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${calColor(v)}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
 }
 /* Pie del calendario: leyenda de colores y selector Mes | Semana. */
-const calPie = () => `<div class="cal-pie"><div class="cal-lg" aria-hidden="true"><span>$0</span><i class="cal-esc"></i><span>${fmtMoney(calEsc.hi)}</span></div><div class="cal-ctl"><button type="button" class="cal-hoy" data-action="cal-hoy">Hoy</button><div class="cal-seg" role="group" aria-label="Vista del calendario"><button type="button" data-action="cal-modo" data-m="mes" aria-pressed="${state.provMes}">Mes</button><button type="button" data-action="cal-modo" data-m="sem" aria-pressed="${!state.provMes}">Semana</button></div></div></div>`;
+const calPie = () => '';  // v224: se quitó el pie (escala, Hoy y Mes | Semana)
 /* Resumen de lo que muestra la tabla (un día, la semana o el mes). */
 const resumenCal = (titulo, list, conTodo) => `<div class="cal-sum"><div><b>${titulo}</b><small>${list.length ? plural(list.length, 'pago', 'pagos') : 'Sin pagos'}</small></div><div class="cal-sum-r"><span>Pendiente</span><b>${fmtMoney(sum(list, 'pendiente'))}</b>${conTodo ? '<button type="button" class="cal-todo" data-action="cal-dia" data-dia="">Todo el mes</button>' : ''}</div></div>`;
 function calendarioHTML(b, pliegue = '') {
