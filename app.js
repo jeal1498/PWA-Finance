@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v232';
+const APP_VERSION = 'v233';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -654,17 +654,23 @@ function diaHTML(b) {
 
 
 /* Base de Inicio y sus metas: Inicio y el fondo de pantalla 9:16 usan los mismos números.
-   Día: lo pendiente ÷ los días que quedan desde hoy (o desde el 1.º si el mes es futuro) hasta la fecha del último pago pendiente del mes, ese día incluido (mínimo 1).
-   Semana: lo pendiente ÷ esas mismas semanas (días ÷ 7, un decimal, sin redondear hacia arriba), nunca más que lo pendiente. */
+   Día (v233): lo mínimo que hay que apartar cada día de apartado (lunes a sábado, domingo libre) para tener a tiempo cada pago:
+   el mayor de «pendiente acumulado a esa fecha ÷ días de apartado hasta esa fecha» (desde hoy, o desde el 1.º si el mes es futuro; ese día incluido, mínimo 1).
+   Semana: seis días de apartado (día × 6), nunca más que lo pendiente. */
 function metasInicio() {
   const todosMes = monthItems(), iniMes = new Date(state.month.year, state.month.month, 1);
   const hayPrev = todosMes.some(m => m.estado === 'Vencido' && m.date < iniMes);
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
   const pendL = base.filter(m => m.pendiente > 0), pendTot = sum(pendL, 'pendiente');
-  const ultimo = pendL.reduce((mx, m) => Math.max(mx, daysFromToday(m.date)), -Infinity);
-  const nDias = pendL.length ? Math.max(1, ultimo - Math.max(0, daysFromToday(iniMes)) + 1) : 1;
-  const nSem = Math.round(nDias / 7 * 10) / 10 || 0.1;
-  return { base, hayPrev, pendL, pendTot, nDias, nSem, dia: Math.ceil(pendTot / nDias), sem: Math.min(pendTot, Math.ceil(pendTot * 7 / nDias)) };
+  const ini = Math.max(0, daysFromToday(iniMes));
+  /* Días de apartado (lunes a sábado) desde el inicio hasta `off` días desde hoy, ambos incluidos; mínimo 1. */
+  const diasAp = off => { let n = 0; for (let k = ini; k <= off; k++) if (new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate() + k).getDay() !== 0) n++; return Math.max(1, n); };
+  const porFecha = new Map();
+  pendL.forEach(m => { const k = Math.max(ini, daysFromToday(m.date)); porFecha.set(k, (porFecha.get(k) || 0) + m.pendiente); });
+  let acum = 0, ritmo = 0, nDias = 1;
+  [...porFecha.keys()].sort((a, b) => a - b).forEach(k => { acum += porFecha.get(k); nDias = diasAp(k); ritmo = Math.max(ritmo, acum / nDias); });
+  const nSem = Math.round(nDias / 6 * 10) / 10 || 0.1;
+  return { base, hayPrev, pendL, pendTot, nDias, nSem, dia: Math.ceil(ritmo), sem: Math.min(pendTot, Math.ceil(ritmo) * 6) };
 }
 /* Provisional: Pagar ya, las tres cifras del mes, Día | Semana, calendario (semana o mes) y la tabla de pagos. */
 function renderProvisional() {
@@ -686,7 +692,7 @@ function renderProvisional() {
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pv-mes">${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar pagos con abono')}<i aria-hidden="true"></i>${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(pend)}</b>`, 'Pendiente: mostrar lo atrasado y lo por vencer')}<i aria-hidden="true"></i>${btn('total', 'pv-c', `<span class="pv-l">TOTAL</span><b>${$$m(tot)}</b>`, 'Total del mes: mostrar todos')}</div>
     <div class="pv-hijos"><div class="pv-ya${on('ya') ? ' on' : ''}${yaVacio ? ' vacio' : ''}"><button type="button" class="pv-ya-main" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button><span class="pv-sw${hayPrev ? '' : ' off'}"><button type="button" role="switch" class="mini-sw" data-action="prov-prev" aria-checked="${hayPrev && state.provPrev}" aria-label="Incluir atrasados de meses anteriores"${hayPrev ? '' : ' disabled'} title="Meses anteriores"></button><small>Anteriores</small></span></div>${btn('porvencer', 'pv-v', `<span class="pv-l warn">POR VENCER</span><b>${$$m(porV)}</b>`, 'Por vencer: mostrar lo que vence de mañana en adelante')}</div>
-    <div class="pv-metas" role="group" aria-label="Apartados: lo pendiente repartido entre los ${nDias} días que quedan hasta el último pago y entre ${nSemTxt} semanas"><div><span class="pv-l">Apartado diario <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><i aria-hidden="true"></i><div><span class="pv-l">Apartado semanal <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div></div>`;
+    <div class="pv-metas" role="group" aria-label="Apartados: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><div><span class="pv-l">Apartado diario <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><i aria-hidden="true"></i><div><span class="pv-l">Apartado semanal <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div></div>`;
   $('#kpi-dash').hidden = false;
   $('#list-caption').textContent = 'Inicio'; $('#list-count').textContent = '';
   /* Al entrar y sin mosaico encendido salen todos los pagos del mes; los mosaicos filtran. */
