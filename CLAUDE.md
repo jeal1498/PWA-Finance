@@ -104,6 +104,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v247: estilo unificado en la imagen del mes**: KPIs, calendario, tablas de semana y barra de categorías son **tarjetas planas** (sin bordes) con el mismo fondo `#1B1B22` y el mismo radio de **8 px** (celdas del calendario 5 px); los encabezados de semana van en `#25252F`; 8 px entre bloques y columnas.
 
+**v248:** en la imagen del mes el texto de las filas estaba ~1 px más arriba del centro (métricas de la fuente + altura fraccionaria): ahora la altura de fila `--rh` es entera y el texto de las filas baja medio píxel con `translateY(.5px)` para quedar centrado.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
