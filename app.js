@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v242';
+const APP_VERSION = 'v243';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1411,6 +1411,8 @@ const MI_CSS = `
 .mi .r .m{font-size:var(--rf,11.5px);font-weight:700}
 .mi .r .m.big{font-weight:800}
 .mi .cat{display:grid;gap:5px;margin-top:auto}
+.mi .r.pd{opacity:.55}.mi .r.pd .m{color:#C9C9D1}.mi .ck{color:#22C55E;margin-right:5px;font-weight:800}
+.mi .hechos{color:#22C55E;font-weight:700}
 .mi .wh.atr{background:#2A1517}.mi .wh.atr span{color:#F87171}
 .mi .r.ra{grid-template-columns:44px 1fr auto}.mi .r.ra .d{font-size:calc(var(--rf,11.5px) * .85);color:#F87171;text-align:left;white-space:nowrap}
 .mi .cbar{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px}
@@ -1472,7 +1474,7 @@ function monthMarkup(omit = 0, k = 1) {
     const ini = w * 7 - off + 1, fin = ini + 6, W = V.filter(m => dia(m) >= ini && dia(m) <= fin);
     if (!W.length) continue;
     const a = Math.max(1, ini), b = Math.min(nDias, fin), sub = L.filter(m => dia(m) >= ini && dia(m) <= fin).reduce((t, m) => t + m.imp, 0);
-    semanas.push({ n: W.length + 1, html: `<div class="wk"><div class="wh"><span>${a === b ? a : `${a} – ${b}`} ${MESES_CORTO[mo]}</span><b>${monR(sub)}</b></div>${W.map(m => `<div class="r" data-mc="${esc(cat(m))}"><div class="d">${dia(m)}</div><div class="n">${esc(m.conc)}</div><div class="m${m.imp >= 2000 ? ' big' : ''}">${mon(m.imp)}</div></div>`).join('')}</div>` });
+    semanas.push({ n: W.length + 1, html: `<div class="wk"><div class="wh"><span>${a === b ? a : `${a} – ${b}`} ${MESES_CORTO[mo]}</span><b>${monR(sub)}</b></div>${W.map(m => `<div class="r${m.pendiente <= 0 ? ' pd' : ''}" data-mc="${esc(cat(m))}"><div class="d">${dia(m)}</div><div class="n">${esc(m.conc)}</div><div class="m${m.imp >= 2000 ? ' big' : ''}">${m.pendiente <= 0 ? '<span class="ck">✓</span>' : ''}${mon(m.imp)}</div></div>`).join('')}</div>` });
   }
   if (atr.length) semanas.unshift({ n: atr.length + 1, html: `<div class="wk"><div class="wh atr"><span>Atrasados anteriores</span><b>${monR(atrTot)}</b></div>${atr.map(m => `<div class="r ra" data-mc="${esc(cat(m))}"><div class="d">${dia(m)} ${MESES_CORTO[Number(m.fecha.slice(5, 7)) - 1].toLowerCase()}</div><div class="n">${esc(m.conc)}</div><div class="m">${mon(m.pendiente)}</div></div>`).join('')}</div>` });
   /* Cada semana va entera, en orden, y se reparten en hasta 3 columnas de forma que la más alta sea lo más baja posible (y las demás parejas). */
@@ -1494,7 +1496,7 @@ function monthMarkup(omit = 0, k = 1) {
   const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
   const nota = (omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : mi ? 'Montos = importe de cada pago · apartado desde hoy, de lunes a sábado' : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado') + (atr.length ? ` · incluye ${monR(atrTot)} atrasados` : '');
-  box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
+  box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes} · <span class="hechos">${L.filter(m => m.pendiente <= 0).length} pagados (${monR(L.filter(m => m.pendiente <= 0).reduce((t, m) => t + m.imp, 0))})</span></small></div>
     <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(kSem)}</b></div><div><span>Por día</span><b>${monR(kDia)}</b></div></div></div>
     <div class="g">${grid}</div>
     <div class="cols" style="--nc:${nc}">${wk}</div>

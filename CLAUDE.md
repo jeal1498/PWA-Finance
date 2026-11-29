@@ -94,6 +94,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v242:** en el **mes actual** la imagen del mes calcula «Por día»/«Por semana» **desde hoy** con `metasInicio()` (lo pendiente más los atrasados, entre los días que quedan), así que coincide con Inicio; en otros meses sigue el cálculo desde el día 1 (`ritmoApartar`). El pie dice «apartado desde hoy».
 
+**v243:** en la imagen del mes los pagos **ya pagados del todo** (`pendiente <= 0`) salen atenuados y con una palomita verde antes del monto (`.r.pd`, `.ck`), y el subtítulo dice «N pagados ($X)» en verde. Un pago con abono parcial sigue sin palomita. Las cifras de arriba no cambian (el apartado ya usa solo lo pendiente).
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
