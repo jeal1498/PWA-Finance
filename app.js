@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v244';
+const APP_VERSION = 'v245';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1387,17 +1387,13 @@ const MI_CSS = `
 .mi .kp div{text-align:center;background:var(--card);border:2px solid #F4F4EF;border-radius:10px;padding:5px 11px}
 .mi .kp span{display:block;font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .mi .kp b{display:block;font-size:19px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
-.mi .g{flex:none;height:262px;display:grid;grid-template-columns:repeat(7,1fr) 1.15fr;grid-template-rows:auto repeat(var(--fi,5),1fr);gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.mi .g{flex:none;height:262px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto repeat(var(--fi,5),1fr);gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
 .mi .dow{height:14px;text-align:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
 .mi .c{border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0C0C10;font-variant-numeric:tabular-nums}
 .mi .c b{font-size:15px;font-weight:800;line-height:1}
 .mi .c i{font-style:normal;font-size:12.5px;font-weight:700;line-height:1}
 .mi .c.z{background:var(--zero);color:var(--zero-ink)}.mi .c.z b{font-weight:700}
 .mi .c.off{background:var(--off);color:var(--off-ink)}.mi .c.off b{font-weight:600}
-.mi .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-variant-numeric:tabular-nums}
-.mi .t b{font-size:12.5px;font-weight:800}
-.mi .t em{display:block;width:70%;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
-.mi .t em s{display:block;height:100%;background:var(--mute);border-radius:2px;text-decoration:none}
 .mi .cols{flex:none;display:grid;grid-template-columns:repeat(var(--nc,3),1fr);column-gap:12px;align-items:start}
 .mi .col{display:grid;gap:8px}
 .mi .wk{border-radius:9px;overflow:hidden;background:var(--row)}
@@ -1462,9 +1458,7 @@ function monthMarkup(omit = 0, k = 1) {
     }
     sem.push(s); filasG.push(fila);
   }
-  const mx = Math.max(...sem);
-  const grid = ['D', 'L', 'M', 'M', 'J', 'V', 'S', 'Total'].map(x => `<div class="dow">${x}</div>`).join('')
-    + filasG.map((f, w) => f + `<div class="t"><b>${sem[w] ? monR(sem[w]) : '—'}</b><em><s style="width:${sem[w] ? Math.round(sem[w] / mx * 100) : 0}%"></s></em></div>`).join('');
+  const grid = ['D', 'L', 'M', 'M', 'J', 'V', 'S'].map(x => `<div class="dow">${x}</div>`).join('') + filasG.join('');
   /* Los pagos que no caben (los de menor importe) quedan fuera de la lista. */
   const fuera = new Set([...L].sort((a, c) => a.imp - c.imp || c.fecha.localeCompare(a.fecha)).slice(0, omit));
   const V = L.filter(m => !fuera.has(m));

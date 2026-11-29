@@ -98,6 +98,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v244:** encabezado de la imagen del mes: el título es solo el **mes** («Noviembre»), el subtítulo «N pagos · del 1 al 29» (sin la línea de pagados) y los **tres KPIs Total, Semana y Día** con el mismo estilo (contorno hueso de 2 px). No hay KPIs de Pagado ni Pendiente.
 
+**v245:** el calendario de la imagen del mes ya **no lleva la columna Total** (solo los 7 días; el subtotal por semana sigue en el encabezado de cada tabla). El calendario de la app (pestaña Calendario) conserva su columna Total.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
