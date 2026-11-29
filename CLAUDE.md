@@ -102,6 +102,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v246:** la imagen del mes **ya no lleva título ni subtítulo**: arriba van solo los **tres KPIs Total, Semana y Día** en una fila completa (`.kp3`, contorno hueso, del ancho de las 3 columnas) y el **nombre del mes con el año va dentro del calendario** («Noviembre 2026», `.gm`). Ya no sale el número de pagos.
 
+**v247: estilo unificado en la imagen del mes**: KPIs, calendario, tablas de semana y barra de categorías son **tarjetas planas** (sin bordes) con el mismo fondo `#1B1B22` y el mismo radio de **8 px** (celdas del calendario 5 px); los encabezados de semana van en `#25252F`; 8 px entre bloques y columnas.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
