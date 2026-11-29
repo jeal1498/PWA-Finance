@@ -106,6 +106,9 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v248:** en la imagen del mes el texto de las filas estaba ~1 px más arriba del centro (métricas de la fuente + altura fraccionaria): ahora la altura de fila `--rh` es entera y el texto de las filas baja medio píxel con `translateY(.5px)` para quedar centrado.
 
+## Memoria
+- La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
