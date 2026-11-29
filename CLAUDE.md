@@ -88,6 +88,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v239:** el calendario de la imagen del mes tiene **altura fija (262 px)**, igual en todos los meses (5 o 6 semanas, las celdas se ajustan); ya no absorbe el espacio sobrante. Filas y letra de la lista siguen creciendo hasta ×1.5 y, si sobra espacio, queda vacío abajo.
 
+**v240:** en la imagen del mes la barra de categorías y el pie van **siempre pegados al fondo** (`.cat{margin-top:auto}`), en la misma posición en todos los meses; el espacio sobrante queda entre las tablas y la barra.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
