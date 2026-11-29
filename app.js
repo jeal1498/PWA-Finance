@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v237';
+const APP_VERSION = 'v238';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1398,10 +1398,9 @@ const MI_CSS = `
 .mi .t b{font-size:12.5px;font-weight:800}
 .mi .t em{display:block;width:70%;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
 .mi .t em s{display:block;height:100%;background:var(--mute);border-radius:2px;text-decoration:none}
-.mi .cols{flex:none;column-gap:12px}
-.mi .wk{margin-bottom:8px;border-radius:9px;overflow:clip;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.mi .wh{break-after:avoid}
-.mi .r{break-inside:avoid}
+.mi .cols{flex:none;display:grid;grid-template-columns:repeat(var(--nc,3),1fr);column-gap:12px;align-items:start}
+.mi .col{display:grid;gap:8px}
+.mi .wk{border-radius:9px;overflow:hidden;background:var(--row)}
 .mi .wh{display:flex;justify-content:space-between;align-items:center;height:var(--rh,15px);padding:0 10px;background:#121217}
 .mi .wh span{font-size:calc(var(--rf,11.5px) * .8);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .mi .wh b{font-size:var(--rf,11.5px);font-weight:800;font-variant-numeric:tabular-nums}
@@ -1460,25 +1459,36 @@ function monthMarkup(omit = 0, k = 1) {
   /* Los pagos que no caben (los de menor importe) quedan fuera de la lista. */
   const fuera = new Set([...L].sort((a, c) => a.imp - c.imp || c.fecha.localeCompare(a.fecha)).slice(0, omit));
   const V = L.filter(m => !fuera.has(m));
-  let wk = '';
+  const semanas = [];
   for (let w = 0; w < filas; w++) {
     const ini = w * 7 - off + 1, fin = ini + 6, W = V.filter(m => dia(m) >= ini && dia(m) <= fin);
     if (!W.length) continue;
     const a = Math.max(1, ini), b = Math.min(nDias, fin), sub = L.filter(m => dia(m) >= ini && dia(m) <= fin).reduce((t, m) => t + m.imp, 0);
-    wk += `<div class="wk"><div class="wh"><span>${a === b ? a : `${a} – ${b}`} ${MESES_CORTO[mo]}</span><b>${monR(sub)}</b></div>${W.map(m => `<div class="r" data-mc="${esc(cat(m))}"><div class="d">${dia(m)}</div><div class="n">${esc(m.conc)}</div><div class="m${m.imp >= 2000 ? ' big' : ''}">${mon(m.imp)}</div></div>`).join('')}</div>`;
+    semanas.push({ n: W.length + 1, html: `<div class="wk"><div class="wh"><span>${a === b ? a : `${a} – ${b}`} ${MESES_CORTO[mo]}</span><b>${monR(sub)}</b></div>${W.map(m => `<div class="r" data-mc="${esc(cat(m))}"><div class="d">${dia(m)}</div><div class="n">${esc(m.conc)}</div><div class="m${m.imp >= 2000 ? ' big' : ''}">${mon(m.imp)}</div></div>`).join('')}</div>` });
   }
+  /* Cada semana va entera, en orden, y se reparten en hasta 3 columnas de forma que la más alta sea lo más baja posible (y las demás parejas). */
+  const nc = Math.min(3, semanas.length), suma = (i, j) => semanas.slice(i, j).reduce((t, x) => t + x.n, 0);
+  let mejor = null;
+  const cortes = [], n = semanas.length;
+  if (nc === 3) { for (let x = 1; x < n - 1; x++) for (let y = x + 1; y < n; y++) cortes.push([x, y]); } else if (nc === 2) { for (let x = 1; x < n; x++) cortes.push([x]); } else cortes.push([]);
+  cortes.forEach(c => {
+    const lim = [0, ...c, semanas.length], tams = lim.slice(1).map((e, i) => suma(lim[i], e)), cost = [Math.max(...tams), tams.reduce((t, x) => t + x * x, 0)];
+    if (!mejor || cost[0] < mejor.cost[0] || (cost[0] === mejor.cost[0] && cost[1] < mejor.cost[1])) mejor = { lim, cost };
+  });
+  const lim = mejor ? mejor.lim : [0, semanas.length];
+  const wk = lim.slice(1).map((e, i) => `<div class="col">${semanas.slice(lim[i], e).map(x => x.html).join('')}</div>`).join('');
   const C = {}; L.forEach(m => { C[cat(m)] = (C[cat(m)] || 0) + m.imp; });
   const CL = Object.entries(C).sort((a, c) => c[1] - a[1]);
   const pct = v => `${Math.round(v / tot * 100)} %`;
   const ini = dias.reduce((a, c) => Math.min(a, c)), fin = dias.reduce((a, c) => Math.max(a, c));
-  const cols = 3, kk = Math.max(0.5, k);
+  const kk = Math.max(0.5, k);
   const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--ch:${(30 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px;--cf:${(10.5 * Math.min(1.3, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
   const nota = omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado';
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
     <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(ap.dia * 6)}</b></div><div><span>Por día</span><b>${monR(ap.dia)}</b></div></div></div>
     <div class="g">${grid}</div>
-    <div class="cols" style="column-count:${cols}">${wk}</div>
+    <div class="cols" style="--nc:${nc}">${wk}</div>
     <div class="cat"><div class="cbar">${CL.map(([k2, v]) => `<s data-mc="${esc(k2)}" style="width:${v / tot * 100}%"></s>`).join('')}</div><div class="lg">${CL.map(([k2, v]) => `<span data-mc="${esc(k2)}"><i></i>${esc(k2)} ${pct(v)}</span>`).join('')}</div></div>
     <p class="foot">${nota}</p>`;
   return new XMLSerializer().serializeToString(box);

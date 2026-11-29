@@ -84,6 +84,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v237:** en la imagen del mes los encabezados de semana miden lo mismo que las filas de pagos (`--rh`), así todas las filas bajo el calendario tienen la misma altura.
 
+**v238:** en la imagen del mes **cada semana va entera** (nunca se parte entre columnas): `monthMarkup()` reparte las semanas, en orden, en hasta 3 columnas contiguas (`.cols` cuadrícula, `.col`) de modo que la columna más alta sea lo más baja posible; con menos de 3 semanas usa menos columnas. Reemplaza el flujo en columnas CSS de v236.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
