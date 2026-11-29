@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v241';
+const APP_VERSION = 'v242';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1442,6 +1442,8 @@ function monthMarkup(omit = 0, k = 1) {
   const atrTot = atr.reduce((t, m) => t + m.pendiente, 0);
   /* Mismo cálculo que Inicio: lo mínimo por día de apartado (lunes a sábado) para cubrir cada pago a tiempo, apartando desde el día 1. */
   const ap = ritmoApartar([...L.map(m => ({ off: dia(m) - 1, monto: m.imp })), ...atr.map(m => ({ off: 0, monto: m.pendiente }))], 0, new Date(y, mo, 1));
+  /* En el mes actual el apartado cuenta desde hoy (lo pendiente y los atrasados entre los días que quedan), igual que Inicio (v242). */
+  const mi = isCurrentMonth() ? metasInicio() : null, kDia = mi ? mi.dia : ap.dia, kSem = mi ? mi.sem : ap.dia * 6;
   const dias = L.map(dia), por = {}; L.forEach(m => { por[dia(m)] = (por[dia(m)] || 0) + m.imp; });
   const max = Math.max(...Object.values(por));
   const col = v => {
@@ -1491,9 +1493,9 @@ function monthMarkup(omit = 0, k = 1) {
   const kk = Math.max(0.5, k);
   const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
-  const nota = (omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado') + (atr.length ? ` · incluye ${monR(atrTot)} atrasados` : '');
+  const nota = (omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : mi ? 'Montos = importe de cada pago · apartado desde hoy, de lunes a sábado' : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado') + (atr.length ? ` · incluye ${monR(atrTot)} atrasados` : '');
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
-    <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(ap.dia * 6)}</b></div><div><span>Por día</span><b>${monR(ap.dia)}</b></div></div></div>
+    <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(kSem)}</b></div><div><span>Por día</span><b>${monR(kDia)}</b></div></div></div>
     <div class="g">${grid}</div>
     <div class="cols" style="--nc:${nc}">${wk}</div>
     <div class="cat"><div class="cbar">${CL.map(([k2, v]) => `<s data-mc="${esc(k2)}" style="width:${v / tot * 100}%"></s>`).join('')}</div><div class="lg">${CL.map(([k2, v]) => `<span data-mc="${esc(k2)}"><i></i>${esc(k2)} ${pct(v)}</span>`).join('')}</div></div>

@@ -92,6 +92,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v241:** la imagen del mes (solo el **mes actual** y con «Anteriores» encendido en Inicio) incluye un bloque rojo **«Atrasados anteriores»** (lo pendiente de meses pasados, con fecha «28 dic») como primera tabla de la lista, y el apartado «Por día»/«Por semana» los cuenta como vencidos desde el día 1. El Total del encabezado sigue siendo solo lo del mes; el pie dice «incluye $X atrasados».
 
+**v242:** en el **mes actual** la imagen del mes calcula «Por día»/«Por semana» **desde hoy** con `metasInicio()` (lo pendiente más los atrasados, entre los días que quedan), así que coincide con Inicio; en otros meses sigue el cálculo desde el día 1 (`ritmoApartar`). El pie dice «apartado desde hoy».
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
