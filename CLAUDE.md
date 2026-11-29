@@ -96,6 +96,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v243:** en la imagen del mes los pagos **ya pagados del todo** (`pendiente <= 0`) salen atenuados y con una palomita verde antes del monto (`.r.pd`, `.ck`), y el subtítulo dice «N pagados ($X)» en verde. Un pago con abono parcial sigue sin palomita. Las cifras de arriba no cambian (el apartado ya usa solo lo pendiente).
 
+**v244:** encabezado de la imagen del mes: el título es solo el **mes** («Noviembre»), el subtítulo «N pagos · del 1 al 29» (sin la línea de pagados) y los **tres KPIs Total, Semana y Día** con el mismo estilo (contorno hueso de 2 px). No hay KPIs de Pagado ni Pendiente.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
