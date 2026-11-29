@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v235';
+const APP_VERSION = 'v236';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1399,7 +1399,9 @@ const MI_CSS = `
 .mi .t em{display:block;width:70%;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
 .mi .t em s{display:block;height:100%;background:var(--mute);border-radius:2px;text-decoration:none}
 .mi .cols{flex:none;column-gap:12px}
-.mi .wk{break-inside:avoid;margin-bottom:8px;border-radius:9px;overflow:hidden;background:var(--row)}
+.mi .wk{margin-bottom:8px;border-radius:9px;overflow:clip;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mi .wh{break-after:avoid}
+.mi .r{break-inside:avoid}
 .mi .wh{display:flex;justify-content:space-between;align-items:center;height:20px;padding:0 10px;background:#121217}
 .mi .wh span{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .mi .wh b{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -1469,7 +1471,7 @@ function monthMarkup(omit = 0, k = 1) {
   const CL = Object.entries(C).sort((a, c) => c[1] - a[1]);
   const pct = v => `${Math.round(v / tot * 100)} %`;
   const ini = dias.reduce((a, c) => Math.min(a, c)), fin = dias.reduce((a, c) => Math.max(a, c));
-  const cols = L.length > 28 ? 3 : 2, kk = Math.max(0.5, k);
+  const cols = 3, kk = Math.max(0.5, k);
   const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--ch:${(30 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px;--cf:${(10.5 * Math.min(1.3, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
   const nota = omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado';
