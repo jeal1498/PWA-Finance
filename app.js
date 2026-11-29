@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v245';
+const APP_VERSION = 'v246';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1387,7 +1387,7 @@ const MI_CSS = `
 .mi .kp div{text-align:center;background:var(--card);border:2px solid #F4F4EF;border-radius:10px;padding:5px 11px}
 .mi .kp span{display:block;font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .mi .kp b{display:block;font-size:19px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
-.mi .g{flex:none;height:262px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto repeat(var(--fi,5),1fr);gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.mi .g{flex:none;height:262px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto auto repeat(var(--fi,5),1fr);gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
 .mi .dow{height:14px;text-align:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
 .mi .c{border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0C0C10;font-variant-numeric:tabular-nums}
 .mi .c b{font-size:15px;font-weight:800;line-height:1}
@@ -1407,6 +1407,8 @@ const MI_CSS = `
 .mi .r .m{font-size:var(--rf,11.5px);font-weight:700}
 .mi .r .m.big{font-weight:800}
 .mi .cat{display:grid;gap:5px;margin-top:auto}
+.mi .kp3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}.mi .kp3 div{padding:5px 11px}
+.mi .gm{grid-column:1/-1;text-align:center;font:800 15px/1 'Bricolage Grotesque','DM Sans',sans-serif;letter-spacing:.02em;padding:2px 0 4px}
 .mi .r.pd{opacity:.55}.mi .r.pd .m{color:#C9C9D1}.mi .ck{color:#22C55E;margin-right:5px;font-weight:800}
 .mi .wh.atr{background:#2A1517}.mi .wh.atr span{color:#F87171}
 .mi .r.ra{grid-template-columns:44px 1fr auto}.mi .r.ra .d{font-size:calc(var(--rf,11.5px) * .85);color:#F87171;text-align:left;white-space:nowrap}
@@ -1429,7 +1431,7 @@ function monthMarkup(omit = 0, k = 1) {
   const box = document.createElement('div'); box.className = 'mi';
   box.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
   if (!L.length) {
-    box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${y}</small></div></div><div class="vacio">Sin pagos en ${mes}</div>`;
+    box.innerHTML = `<div class="top"><div><h1>${mes[0].toUpperCase() + mes.slice(1)}</h1><small>${y}</small></div></div><div class="vacio">Sin pagos en ${mes}</div>`;
     return new XMLSerializer().serializeToString(box);
   }
   const dia = m => Number(m.fecha.slice(8)), cat = m => catOf(m.cat).id;
@@ -1458,7 +1460,7 @@ function monthMarkup(omit = 0, k = 1) {
     }
     sem.push(s); filasG.push(fila);
   }
-  const grid = ['D', 'L', 'M', 'M', 'J', 'V', 'S'].map(x => `<div class="dow">${x}</div>`).join('') + filasG.join('');
+  const grid = `<div class="gm">${mes[0].toUpperCase() + mes.slice(1)} ${y}</div>` + ['D', 'L', 'M', 'M', 'J', 'V', 'S'].map(x => `<div class="dow">${x}</div>`).join('') + filasG.join('');
   /* Los pagos que no caben (los de menor importe) quedan fuera de la lista. */
   const fuera = new Set([...L].sort((a, c) => a.imp - c.imp || c.fecha.localeCompare(a.fecha)).slice(0, omit));
   const V = L.filter(m => !fuera.has(m));
@@ -1489,8 +1491,7 @@ function monthMarkup(omit = 0, k = 1) {
   const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
   const nota = (omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : mi ? 'Montos = importe de cada pago · apartado desde hoy, de lunes a sábado' : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado') + (atr.length ? ` · incluye ${monR(atrTot)} atrasados` : '');
-  box.innerHTML = `<div class="top"><div><h1>${mes[0].toUpperCase() + mes.slice(1)}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin}</small></div>
-    <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Semana</span><b>${monR(kSem)}</b></div><div><span>Día</span><b>${monR(kDia)}</b></div></div></div>
+  box.innerHTML = `<div class="kp kp3"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Semana</span><b>${monR(kSem)}</b></div><div><span>Día</span><b>${monR(kDia)}</b></div></div>
     <div class="g">${grid}</div>
     <div class="cols" style="--nc:${nc}">${wk}</div>
     <div class="cat"><div class="cbar">${CL.map(([k2, v]) => `<s data-mc="${esc(k2)}" style="width:${v / tot * 100}%"></s>`).join('')}</div><div class="lg">${CL.map(([k2, v]) => `<span data-mc="${esc(k2)}"><i></i>${esc(k2)} ${pct(v)}</span>`).join('')}</div></div>
