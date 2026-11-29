@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v240';
+const APP_VERSION = 'v241';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1411,6 +1411,8 @@ const MI_CSS = `
 .mi .r .m{font-size:var(--rf,11.5px);font-weight:700}
 .mi .r .m.big{font-weight:800}
 .mi .cat{display:grid;gap:5px;margin-top:auto}
+.mi .wh.atr{background:#2A1517}.mi .wh.atr span{color:#F87171}
+.mi .r.ra{grid-template-columns:44px 1fr auto}.mi .r.ra .d{font-size:calc(var(--rf,11.5px) * .85);color:#F87171;text-align:left;white-space:nowrap}
 .mi .cbar{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px}
 .mi .cbar s{display:block;background:var(--cc);text-decoration:none}
 .mi .lg{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;color:#C9C9D1;font-variant-numeric:tabular-nums}
@@ -1434,8 +1436,12 @@ function monthMarkup(omit = 0, k = 1) {
     return new XMLSerializer().serializeToString(box);
   }
   const dia = m => Number(m.fecha.slice(8)), cat = m => catOf(m.cat).id;
+  /* Atrasados de meses anteriores (v241): lo pendiente que sigue sin pagarse; solo en el mes actual y si «Anteriores» está encendido en Inicio. */
+  const iniMes = new Date(y, mo, 1);
+  const atr = !isCurrentMonth() || !state.provPrev ? [] : movimientos.map(procesar).filter(m => m.estado === 'Vencido' && m.date < iniMes && m.pendiente > 0).sort((a, c) => a.fecha.localeCompare(c.fecha) || String(a.conc).localeCompare(String(c.conc)));
+  const atrTot = atr.reduce((t, m) => t + m.pendiente, 0);
   /* Mismo cálculo que Inicio: lo mínimo por día de apartado (lunes a sábado) para cubrir cada pago a tiempo, apartando desde el día 1. */
-  const ap = ritmoApartar(L.map(m => ({ off: dia(m) - 1, monto: m.imp })), 0, new Date(y, mo, 1));
+  const ap = ritmoApartar([...L.map(m => ({ off: dia(m) - 1, monto: m.imp })), ...atr.map(m => ({ off: 0, monto: m.pendiente }))], 0, new Date(y, mo, 1));
   const dias = L.map(dia), por = {}; L.forEach(m => { por[dia(m)] = (por[dia(m)] || 0) + m.imp; });
   const max = Math.max(...Object.values(por));
   const col = v => {
@@ -1466,6 +1472,7 @@ function monthMarkup(omit = 0, k = 1) {
     const a = Math.max(1, ini), b = Math.min(nDias, fin), sub = L.filter(m => dia(m) >= ini && dia(m) <= fin).reduce((t, m) => t + m.imp, 0);
     semanas.push({ n: W.length + 1, html: `<div class="wk"><div class="wh"><span>${a === b ? a : `${a} – ${b}`} ${MESES_CORTO[mo]}</span><b>${monR(sub)}</b></div>${W.map(m => `<div class="r" data-mc="${esc(cat(m))}"><div class="d">${dia(m)}</div><div class="n">${esc(m.conc)}</div><div class="m${m.imp >= 2000 ? ' big' : ''}">${mon(m.imp)}</div></div>`).join('')}</div>` });
   }
+  if (atr.length) semanas.unshift({ n: atr.length + 1, html: `<div class="wk"><div class="wh atr"><span>Atrasados anteriores</span><b>${monR(atrTot)}</b></div>${atr.map(m => `<div class="r ra" data-mc="${esc(cat(m))}"><div class="d">${dia(m)} ${MESES_CORTO[Number(m.fecha.slice(5, 7)) - 1].toLowerCase()}</div><div class="n">${esc(m.conc)}</div><div class="m">${mon(m.pendiente)}</div></div>`).join('')}</div>` });
   /* Cada semana va entera, en orden, y se reparten en hasta 3 columnas de forma que la más alta sea lo más baja posible (y las demás parejas). */
   const nc = Math.min(3, semanas.length), suma = (i, j) => semanas.slice(i, j).reduce((t, x) => t + x.n, 0);
   let mejor = null;
@@ -1484,7 +1491,7 @@ function monthMarkup(omit = 0, k = 1) {
   const kk = Math.max(0.5, k);
   const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
-  const nota = omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado';
+  const nota = (omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado') + (atr.length ? ` · incluye ${monR(atrTot)} atrasados` : '');
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
     <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(ap.dia * 6)}</b></div><div><span>Por día</span><b>${monR(ap.dia)}</b></div></div></div>
     <div class="g">${grid}</div>

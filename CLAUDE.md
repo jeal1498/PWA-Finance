@@ -90,6 +90,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v240:** en la imagen del mes la barra de categorías y el pie van **siempre pegados al fondo** (`.cat{margin-top:auto}`), en la misma posición en todos los meses; el espacio sobrante queda entre las tablas y la barra.
 
+**v241:** la imagen del mes (solo el **mes actual** y con «Anteriores» encendido en Inicio) incluye un bloque rojo **«Atrasados anteriores»** (lo pendiente de meses pasados, con fecha «28 dic») como primera tabla de la lista, y el apartado «Por día»/«Por semana» los cuenta como vencidos desde el día 1. El Total del encabezado sigue siendo solo lo del mes; el pie dice «incluye $X atrasados».
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
