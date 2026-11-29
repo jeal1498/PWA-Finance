@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v238';
+const APP_VERSION = 'v239';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1374,7 +1374,7 @@ async function monthCSS() {
 }
 
 /* Estilos propios de la imagen del mes (v235, cuadrada 720×720; todo bajo .mi; colores fijos porque la imagen siempre es oscura).
-   El calendario absorbe el espacio sobrante y filas, celdas y letra se ajustan con --rh, --ch, --rf y --cf (ver monthImages). */
+   El calendario tiene altura fija (262 px, 5 o 6 semanas); filas y letra de la lista se ajustan con --rh y --rf (ver monthImages) y puede sobrar espacio abajo. */
 const MI_CSS = `
 .mi{--bg:#0C0C10;--card:#16161C;--row:#1C1C23;--ink:#F4F4EF;--mute:#9A9AA5;--line:rgb(244 244 239 / .10);--zero:#1D2733;--zero-ink:#7F90A4;--off:#121217;--off-ink:#51515B;box-sizing:border-box;width:${IMG_W}px;height:${IMG_H}px;padding:20px 24px 14px;background:#0C0C10;color:#F4F4EF;font-family:'DM Sans',system-ui,sans-serif;line-height:1.3;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .mi *{box-sizing:border-box}
@@ -1387,11 +1387,11 @@ const MI_CSS = `
 .mi .kp div{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 11px}
 .mi .kp span{display:block;font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .mi .kp b{display:block;font-size:19px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
-.mi .g{flex:1 1 auto;display:grid;grid-template-columns:repeat(7,1fr) 1.15fr;grid-template-rows:auto repeat(var(--fi,5),minmax(var(--ch,30px),1fr));gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.mi .g{flex:none;height:262px;display:grid;grid-template-columns:repeat(7,1fr) 1.15fr;grid-template-rows:auto repeat(var(--fi,5),1fr);gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
 .mi .dow{height:14px;text-align:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
 .mi .c{border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0C0C10;font-variant-numeric:tabular-nums}
 .mi .c b{font-size:15px;font-weight:800;line-height:1}
-.mi .c i{font-style:normal;font-size:var(--cf,10.5px);font-weight:700;line-height:1}
+.mi .c i{font-style:normal;font-size:12.5px;font-weight:700;line-height:1}
 .mi .c.z{background:var(--zero);color:var(--zero-ink)}.mi .c.z b{font-weight:700}
 .mi .c.off{background:var(--off);color:var(--off-ink)}.mi .c.off b{font-weight:600}
 .mi .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-variant-numeric:tabular-nums}
@@ -1404,7 +1404,7 @@ const MI_CSS = `
 .mi .wh{display:flex;justify-content:space-between;align-items:center;height:var(--rh,15px);padding:0 10px;background:#121217}
 .mi .wh span{font-size:calc(var(--rf,11.5px) * .8);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .mi .wh b{font-size:var(--rf,11.5px);font-weight:800;font-variant-numeric:tabular-nums}
-.mi .r{position:relative;display:grid;grid-template-columns:18px 1fr auto;gap:7px;align-items:center;height:var(--rh,15px);padding:0 10px 0 12px;background:color-mix(in srgb,var(--cc) 15%,#1C1C23);border-top:1px solid #0C0C10;font-variant-numeric:tabular-nums}
+.mi .r{position:relative;display:grid;grid-template-columns:18px 1fr auto;gap:7px;align-items:center;height:var(--rh,15px);line-height:1.1;padding:0 10px 0 12px;background:color-mix(in srgb,var(--cc) 15%,#1C1C23);border-top:1px solid #0C0C10;font-variant-numeric:tabular-nums}
 .mi .r::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cc)}
 .mi .r .d{font-size:var(--rf,11.5px);font-weight:800;text-align:center}
 .mi .r .n{font-size:var(--rf,11.5px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1482,7 +1482,7 @@ function monthMarkup(omit = 0, k = 1) {
   const pct = v => `${Math.round(v / tot * 100)} %`;
   const ini = dias.reduce((a, c) => Math.min(a, c)), fin = dias.reduce((a, c) => Math.max(a, c));
   const kk = Math.max(0.5, k);
-  const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--ch:${(30 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px;--cf:${(10.5 * Math.min(1.3, Math.sqrt(kk))).toFixed(2)}px`;
+  const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
   const nota = omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado';
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
@@ -1512,7 +1512,7 @@ async function monthImages(tipo = 'image/png') {
     await fr.contentDocument.fonts.ready;
     const body = fr.contentDocument.body;
     const cabe = (omit, k) => { body.innerHTML = monthMarkup(omit, k); const b = body.firstElementChild; return b.scrollHeight <= IMG_H + 1; };
-    const KMIN = 0.7, KMAX = 2.2, n = monthPagos().length;
+    const KMIN = 0.8, KMAX = 1.5, n = monthPagos().length;
     let omit = 0;
     while (omit < n - 1 && !cabe(omit, KMIN)) omit += omit < 6 ? 1 : 2;
     let lo = KMIN, hi = KMAX;
