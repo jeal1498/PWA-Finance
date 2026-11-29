@@ -100,6 +100,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v245:** el calendario de la imagen del mes ya **no lleva la columna Total** (solo los 7 días; el subtotal por semana sigue en el encabezado de cada tabla). El calendario de la app (pestaña Calendario) conserva su columna Total.
 
+**v246:** la imagen del mes **ya no lleva título ni subtítulo**: arriba van solo los **tres KPIs Total, Semana y Día** en una fila completa (`.kp3`, contorno hueso, del ancho de las 3 columnas) y el **nombre del mes con el año va dentro del calendario** («Noviembre 2026», `.gm`). Ya no sale el número de pagos.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
