@@ -82,6 +82,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v236:** la lista de la imagen del mes va **siempre en 3 columnas** y una semana puede partirse entre columnas (`overflow:clip`, sin `break-inside:avoid` en `.wk`) para no dejar huecos; ya no hay 2 columnas.
 
+**v237:** en la imagen del mes los encabezados de semana miden lo mismo que las filas de pagos (`--rh`), así todas las filas bajo el calendario tienen la misma altura.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).

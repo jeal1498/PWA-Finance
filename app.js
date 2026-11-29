@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v236';
+const APP_VERSION = 'v237';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1402,9 +1402,9 @@ const MI_CSS = `
 .mi .wk{margin-bottom:8px;border-radius:9px;overflow:clip;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .mi .wh{break-after:avoid}
 .mi .r{break-inside:avoid}
-.mi .wh{display:flex;justify-content:space-between;align-items:center;height:20px;padding:0 10px;background:#121217}
-.mi .wh span{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.mi .wh b{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.mi .wh{display:flex;justify-content:space-between;align-items:center;height:var(--rh,15px);padding:0 10px;background:#121217}
+.mi .wh span{font-size:calc(var(--rf,11.5px) * .8);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.mi .wh b{font-size:var(--rf,11.5px);font-weight:800;font-variant-numeric:tabular-nums}
 .mi .r{position:relative;display:grid;grid-template-columns:18px 1fr auto;gap:7px;align-items:center;height:var(--rh,15px);padding:0 10px 0 12px;background:color-mix(in srgb,var(--cc) 15%,#1C1C23);border-top:1px solid #0C0C10;font-variant-numeric:tabular-nums}
 .mi .r::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cc)}
 .mi .r .d{font-size:var(--rf,11.5px);font-weight:800;text-align:center}
