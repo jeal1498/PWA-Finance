@@ -76,6 +76,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v233: Apartado diario nuevo** (`metasInicio()`): ya no es pendiente ÷ días; es lo **mínimo para tener cada pago a tiempo apartando de lunes a sábado** (domingo libre): el mayor de «pendiente acumulado a esa fecha ÷ días de apartado hasta esa fecha». El semanal = diario × 6 y el «×N» son los días de apartado (semanas = N ÷ 6). Lo usan Inicio y el fondo 9:16.
 
+**v234:** la imagen/PDF del mes usa el mismo cálculo (`ritmoApartar()`, compartido con `metasInicio()`): «Por día» = mínimo por día de apartado (lun–sáb) para cubrir cada pago a tiempo con el importe del mes desde el día 1, «Por semana» = día × 6.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).

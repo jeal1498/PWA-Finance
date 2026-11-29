@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v233';
+const APP_VERSION = 'v234';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -663,14 +663,18 @@ function metasInicio() {
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
   const pendL = base.filter(m => m.pendiente > 0), pendTot = sum(pendL, 'pendiente');
   const ini = Math.max(0, daysFromToday(iniMes));
-  /* Días de apartado (lunes a sábado) desde el inicio hasta `off` días desde hoy, ambos incluidos; mínimo 1. */
-  const diasAp = off => { let n = 0; for (let k = ini; k <= off; k++) if (new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate() + k).getDay() !== 0) n++; return Math.max(1, n); };
+  const r = ritmoApartar(pendL.map(m => ({ off: Math.max(ini, daysFromToday(m.date)), monto: m.pendiente })), ini, HOY);
+  return { base, hayPrev, pendL, pendTot, nDias: r.nDias, nSem: r.nSem, dia: r.dia, sem: Math.min(pendTot, r.dia * 6) };
+}
+/* Ritmo mínimo de apartado (v233): pagos [{off, monto}] con `off` = días desde `base` hasta su fecha; se aparta de lunes a sábado desde `ini`.
+   Devuelve el diario (mayor de acumulado ÷ días de apartado hasta cada fecha), los días de apartado hasta el último pago y las semanas (días ÷ 6). */
+function ritmoApartar(pagos, ini, base) {
+  const diasAp = off => { let n = 0; for (let k = ini; k <= off; k++) if (new Date(base.getFullYear(), base.getMonth(), base.getDate() + k).getDay() !== 0) n++; return Math.max(1, n); };
   const porFecha = new Map();
-  pendL.forEach(m => { const k = Math.max(ini, daysFromToday(m.date)); porFecha.set(k, (porFecha.get(k) || 0) + m.pendiente); });
+  pagos.forEach(x => porFecha.set(x.off, (porFecha.get(x.off) || 0) + x.monto));
   let acum = 0, ritmo = 0, nDias = 1;
-  [...porFecha.keys()].sort((a, b) => a - b).forEach(k => { acum += porFecha.get(k); nDias = diasAp(k); ritmo = Math.max(ritmo, acum / nDias); });
-  const nSem = Math.round(nDias / 6 * 10) / 10 || 0.1;
-  return { base, hayPrev, pendL, pendTot, nDias, nSem, dia: Math.ceil(ritmo), sem: Math.min(pendTot, Math.ceil(ritmo) * 6) };
+  [...porFecha.keys()].sort((a, c) => a - c).forEach(k => { acum += porFecha.get(k); nDias = diasAp(k); ritmo = Math.max(ritmo, acum / nDias); });
+  return { dia: Math.ceil(ritmo), nDias, nSem: Math.round(nDias / 6 * 10) / 10 || 0.1 };
 }
 /* Provisional: Pagar ya, las tres cifras del mes, Día | Semana, calendario (semana o mes) y la tabla de pagos. */
 function renderProvisional() {
@@ -1430,7 +1434,8 @@ function monthMarkup() {
     return new XMLSerializer().serializeToString(box);
   }
   const dia = m => Number(m.fecha.slice(8)), cat = m => catOf(m.cat).id;
-  const habiles = Array.from({ length: nDias }, (_, i) => new Date(y, mo, i + 1).getDay()).filter(d => d !== 0).length;
+  /* Mismo cálculo que Inicio: lo mínimo por día de apartado (lunes a sábado) para cubrir cada pago a tiempo, apartando desde el día 1. */
+  const ap = ritmoApartar(L.map(m => ({ off: Number(m.fecha.slice(8)) - 1, monto: m.imp })), 0, new Date(y, mo, 1));
   const dias = L.map(dia), por = {}; L.forEach(m => { por[dia(m)] = (por[dia(m)] || 0) + m.imp; });
   const max = Math.max(...Object.values(por));
   const col = v => {
@@ -1465,12 +1470,12 @@ function monthMarkup() {
   const pct = v => `${Math.round(v / tot * 100)} %`;
   const ini = dias.reduce((a, c) => Math.min(a, c)), fin = dias.reduce((a, c) => Math.max(a, c));
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
-    <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(tot / (nDias / 7))}</b></div><div><span>Por día</span><b>${monR(tot / habiles)}</b></div></div></div>
+    <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(ap.dia * 6)}</b></div><div><span>Por día</span><b>${monR(ap.dia)}</b></div></div></div>
     <section class="mi-cut"><h2 class="sec">Calendario · más caliente = día más pesado</h2><div class="card"><div class="g">${grid}</div></div></section>
     <section class="mi-cut"><h2 class="sec">Por semana</h2><div class="cols">${wk}</div></section>
     <section class="pie mi-cut"><div><h2 class="sec">Lo más grande</h2>${top.map(m => `<div class="it" data-mc="${esc(cat(m))}"><span><i class="dot"></i>${esc(m.conc)}</span><b>${mon(m.imp)}</b><em>${dia(m)} de ${mes} · ${pct(m.imp)} del mes</em></div>`).join('')}</div>
     <div><h2 class="sec">Por categoría</h2>${CL.map(([k, v]) => `<div class="it" data-mc="${esc(k)}"><span>${esc(k)}</span><b>${monR(v)} · ${pct(v)}</b><div class="bar"><s style="width:${Math.round(v / CL[0][1] * 100)}%"></s></div></div>`).join('')}</div></section>
-    <p class="foot">Montos = importe de cada pago · semanas de domingo a sábado</p>`;
+    <p class="foot">Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado, para cubrir cada pago a tiempo</p>`;
   return new XMLSerializer().serializeToString(box);
 }
 
