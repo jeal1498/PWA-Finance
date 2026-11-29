@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v246';
+const APP_VERSION = 'v247';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1384,20 +1384,20 @@ const MI_CSS = `
 .mi h1{font:800 30px/1 'Bricolage Grotesque','DM Sans',sans-serif;margin:0;white-space:nowrap}
 .mi .top small{display:block;color:var(--mute);font-size:12px;font-weight:600;margin-top:5px}
 .mi .kp{display:flex;gap:7px}
-.mi .kp div{text-align:center;background:var(--card);border:2px solid #F4F4EF;border-radius:10px;padding:5px 11px}
+.mi .kp div{text-align:center;background:#1B1B22;border-radius:8px;padding:7px 11px}
 .mi .kp span{display:block;font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
-.mi .kp b{display:block;font-size:19px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
-.mi .g{flex:none;height:262px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto auto repeat(var(--fi,5),1fr);gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.mi .kp b{display:block;font-size:21px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+.mi .g{flex:none;height:262px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto auto repeat(var(--fi,5),1fr);gap:3px;background:#1B1B22;border-radius:8px;padding:8px}
 .mi .dow{height:14px;text-align:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
-.mi .c{border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0C0C10;font-variant-numeric:tabular-nums}
+.mi .c{border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0C0C10;font-variant-numeric:tabular-nums}
 .mi .c b{font-size:15px;font-weight:800;line-height:1}
 .mi .c i{font-style:normal;font-size:12.5px;font-weight:700;line-height:1}
 .mi .c.z{background:var(--zero);color:var(--zero-ink)}.mi .c.z b{font-weight:700}
 .mi .c.off{background:var(--off);color:var(--off-ink)}.mi .c.off b{font-weight:600}
-.mi .cols{flex:none;display:grid;grid-template-columns:repeat(var(--nc,3),1fr);column-gap:12px;align-items:start}
+.mi .cols{flex:none;display:grid;grid-template-columns:repeat(var(--nc,3),1fr);column-gap:8px;align-items:start}
 .mi .col{display:grid;gap:8px}
-.mi .wk{border-radius:9px;overflow:hidden;background:var(--row)}
-.mi .wh{display:flex;justify-content:space-between;align-items:center;height:var(--rh,15px);padding:0 10px;background:#121217}
+.mi .wk{border-radius:8px;overflow:hidden;background:#1B1B22}
+.mi .wh{display:flex;justify-content:space-between;align-items:center;height:var(--rh,15px);padding:0 10px;background:#25252F}
 .mi .wh span{font-size:calc(var(--rf,11.5px) * .8);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .mi .wh b{font-size:var(--rf,11.5px);font-weight:800;font-variant-numeric:tabular-nums}
 .mi .r{position:relative;display:grid;grid-template-columns:18px 1fr auto;gap:7px;align-items:center;height:var(--rh,15px);line-height:1.1;padding:0 10px 0 12px;background:color-mix(in srgb,var(--cc) 15%,#1C1C23);border-top:1px solid #0C0C10;font-variant-numeric:tabular-nums}
@@ -1406,8 +1406,8 @@ const MI_CSS = `
 .mi .r .n{font-size:var(--rf,11.5px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi .r .m{font-size:var(--rf,11.5px);font-weight:700}
 .mi .r .m.big{font-weight:800}
-.mi .cat{display:grid;gap:5px;margin-top:auto}
-.mi .kp3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}.mi .kp3 div{padding:5px 11px}
+.mi .cat{display:grid;gap:6px;margin-top:auto;background:#1B1B22;border-radius:8px;padding:9px 12px 8px}
+.mi .kp3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}.mi .kp3 div{padding:7px 11px}
 .mi .gm{grid-column:1/-1;text-align:center;font:800 15px/1 'Bricolage Grotesque','DM Sans',sans-serif;letter-spacing:.02em;padding:2px 0 4px}
 .mi .r.pd{opacity:.55}.mi .r.pd .m{color:#C9C9D1}.mi .ck{color:#22C55E;margin-right:5px;font-weight:800}
 .mi .wh.atr{background:#2A1517}.mi .wh.atr span{color:#F87171}
