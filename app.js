@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v239';
+const APP_VERSION = 'v240';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1410,7 +1410,7 @@ const MI_CSS = `
 .mi .r .n{font-size:var(--rf,11.5px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi .r .m{font-size:var(--rf,11.5px);font-weight:700}
 .mi .r .m.big{font-weight:800}
-.mi .cat{display:grid;gap:5px}
+.mi .cat{display:grid;gap:5px;margin-top:auto}
 .mi .cbar{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px}
 .mi .cbar s{display:block;background:var(--cc);text-decoration:none}
 .mi .lg{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;color:#C9C9D1;font-variant-numeric:tabular-nums}
