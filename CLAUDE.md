@@ -78,6 +78,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v234:** la imagen/PDF del mes usa el mismo cálculo (`ritmoApartar()`, compartido con `metasInicio()`): «Por día» = mínimo por día de apartado (lun–sáb) para cubrir cada pago a tiempo con el importe del mes desde el día 1, «Por semana» = día × 6.
 
+**v235: imagen del mes cuadrada 1:1** (720×720 → 1440×1440 PNG y PDF; `monthMarkup(omit, k)`, `monthImages()`): siempre del mismo tamaño. Encabezado + calendario de temperatura (absorbe el espacio sobrante) + pagos por semana en 2 columnas (3 si hay más de 28 pagos) + barra de categorías. `monthImages()` busca por bisección el mayor factor `k` de filas, celdas y letra con el que todo cabe en 720 px (sin espacio vacío abajo); si ni al mínimo caben, deja fuera los pagos de menor importe y el pie dice «+N pagos más». Ya no lleva «Lo más grande». Los pagos ≥ $2,000 siguen en negrita.
+
 ## Ideas pendientes
 En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).

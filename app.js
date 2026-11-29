@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v234';
+const APP_VERSION = 'v235';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1361,9 +1361,9 @@ function datosFondoApartar() {
 }
 
 
-/* Imagen PNG del mes (v227): encabezado con totales, calendario de temperatura, pagos por semana y pie con lo más grande y las categorías,
-   siempre en oscuro y a 720 px de ancho (del mes que se ve en la app). Se dibuja como SVG con foreignObject; fuentes embebidas. */
-const IMG_W = 720;
+/* Imagen PNG del mes (v227; cuadrada 1:1 desde v235): encabezado con totales, calendario de temperatura, pagos por semana y barra de categorías,
+   siempre en oscuro y de 720 × 720 px (del mes que se ve en la app). Se dibuja como SVG con foreignObject; fuentes embebidas. */
+const IMG_W = 720, IMG_H = 720;
 const blobDataURL = blob => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(blob); });
 
 async function monthCSS() {
@@ -1373,77 +1373,75 @@ async function monthCSS() {
   return css.replace(/url\('?(data:[^')]+)'?\)/g, 'url($1)') + '\nbody{min-height:0;padding:0}' + MI_CSS;
 }
 
-/* Estilos propios de la imagen del mes (todo bajo .mi; colores fijos porque la imagen siempre es oscura). */
+/* Estilos propios de la imagen del mes (v235, cuadrada 720×720; todo bajo .mi; colores fijos porque la imagen siempre es oscura).
+   El calendario absorbe el espacio sobrante y filas, celdas y letra se ajustan con --rh, --ch, --rf y --cf (ver monthImages). */
 const MI_CSS = `
-.mi{--bg:#0C0C10;--card:#16161C;--row:#1C1C23;--ink:#F4F4EF;--mute:#9A9AA5;--line:rgb(244 244 239 / .10);--zero:#1D2733;--zero-ink:#7F90A4;--off:#121217;--off-ink:#51515B;box-sizing:border-box;width:${IMG_W}px;padding:28px 24px 32px;background:#0C0C10;color:#F4F4EF;font-family:'DM Sans',system-ui,sans-serif;line-height:1.3;display:grid;gap:22px}
+.mi{--bg:#0C0C10;--card:#16161C;--row:#1C1C23;--ink:#F4F4EF;--mute:#9A9AA5;--line:rgb(244 244 239 / .10);--zero:#1D2733;--zero-ink:#7F90A4;--off:#121217;--off-ink:#51515B;box-sizing:border-box;width:${IMG_W}px;height:${IMG_H}px;padding:20px 24px 14px;background:#0C0C10;color:#F4F4EF;font-family:'DM Sans',system-ui,sans-serif;line-height:1.3;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .mi *{box-sizing:border-box}
 .mi [data-mc]{--cc:#9A9AA5}
 .mi [data-mc="Vivienda"]{--cc:#FB923C}.mi [data-mc="Servicios"]{--cc:#94A3B8}.mi [data-mc="Transporte"]{--cc:#22D3EE}.mi [data-mc="Finanzas"]{--cc:#60A5FA}.mi [data-mc="Salud"]{--cc:#E879F9}.mi [data-mc="Educación"]{--cc:#A78BFA}.mi [data-mc="Personal"]{--cc:#F472B6}.mi [data-mc="Familia"]{--cc:#2DD4BF}
-.mi .top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+.mi .top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .mi h1{font:800 30px/1 'Bricolage Grotesque','DM Sans',sans-serif;margin:0;white-space:nowrap}
-.mi .top small{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-top:6px}
-.mi .kp{display:flex;gap:8px}
-.mi .kp div{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-.mi .kp span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
-.mi .kp b{display:block;font-size:21px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
-.mi .sec{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:0 0 9px}
-.mi .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
-.mi .g{display:grid;grid-template-columns:repeat(7,1fr) 1.15fr;gap:4px}
-.mi .dow{height:28px;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
-.mi .c{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-variant-numeric:tabular-nums;color:#0C0C10}
-.mi .c b{font-size:28px;font-weight:800;line-height:1}
-.mi .c i{font-style:normal;font-size:16px;font-weight:700;line-height:1;opacity:.85}
+.mi .top small{display:block;color:var(--mute);font-size:12px;font-weight:600;margin-top:5px}
+.mi .kp{display:flex;gap:7px}
+.mi .kp div{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 11px}
+.mi .kp span{display:block;font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.mi .kp b{display:block;font-size:19px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+.mi .g{flex:1 1 auto;display:grid;grid-template-columns:repeat(7,1fr) 1.15fr;grid-template-rows:auto repeat(var(--fi,5),minmax(var(--ch,30px),1fr));gap:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.mi .dow{height:14px;text-align:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
+.mi .c{border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0C0C10;font-variant-numeric:tabular-nums}
+.mi .c b{font-size:15px;font-weight:800;line-height:1}
+.mi .c i{font-style:normal;font-size:var(--cf,10.5px);font-weight:700;line-height:1}
 .mi .c.z{background:var(--zero);color:var(--zero-ink)}.mi .c.z b{font-weight:700}
-.mi .c.off{background:var(--off);color:var(--off-ink)}.mi .c.off b{font-size:21px;font-weight:600}
-.mi .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}
-.mi .t b{font-size:18px;font-weight:800}
-.mi .t em{display:block;width:60%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.mi .c.off{background:var(--off);color:var(--off-ink)}.mi .c.off b{font-weight:600}
+.mi .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-variant-numeric:tabular-nums}
+.mi .t b{font-size:12.5px;font-weight:800}
+.mi .t em{display:block;width:70%;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
 .mi .t em s{display:block;height:100%;background:var(--mute);border-radius:2px;text-decoration:none}
-.mi .cols{column-count:2;column-gap:14px}
-.mi .wk{break-inside:avoid;margin-bottom:14px;border-radius:14px;overflow:hidden;background:var(--row)}
-.mi .wh{display:flex;justify-content:space-between;align-items:baseline;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line)}
-.mi .wh span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.mi .wh b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
-.mi .r{position:relative;display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;height:34px;padding:0 14px 0 18px;background:color-mix(in srgb,var(--cc) 15%,#1C1C23);border-top:1px solid #0C0C10}
-.mi .r::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cc)}
-.mi .r .d{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--mute);text-transform:uppercase;line-height:1.1;text-align:center}
-.mi .r .d b{display:block;font-size:17px;color:var(--ink);font-weight:800;letter-spacing:0}
-.mi .r .n{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mi .r .m{font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.mi .cols{flex:none;column-gap:12px}
+.mi .wk{break-inside:avoid;margin-bottom:8px;border-radius:9px;overflow:hidden;background:var(--row)}
+.mi .wh{display:flex;justify-content:space-between;align-items:center;height:20px;padding:0 10px;background:#121217}
+.mi .wh span{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.mi .wh b{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.mi .r{position:relative;display:grid;grid-template-columns:18px 1fr auto;gap:7px;align-items:center;height:var(--rh,15px);padding:0 10px 0 12px;background:color-mix(in srgb,var(--cc) 15%,#1C1C23);border-top:1px solid #0C0C10;font-variant-numeric:tabular-nums}
+.mi .r::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cc)}
+.mi .r .d{font-size:var(--rf,11.5px);font-weight:800;text-align:center}
+.mi .r .n{font-size:var(--rf,11.5px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .r .m{font-size:var(--rf,11.5px);font-weight:700}
 .mi .r .m.big{font-weight:800}
-.mi .pie{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.mi .it{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-bottom:11px}
-.mi .it b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
-.mi .it span{font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mi .it em{grid-column:1/-1;font-style:normal;font-size:11.5px;color:var(--mute)}
-.mi .bar{grid-column:1/-1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}
-.mi .bar s{display:block;height:100%;border-radius:4px;background:var(--cc);text-decoration:none}
-.mi .dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cc);margin-right:8px}
-.mi .foot{color:var(--mute);font-size:11px;text-align:center;margin:0}
-.mi .vacio{padding:40px 0;text-align:center;color:var(--mute);font-size:16px;font-weight:600}
+.mi .cat{display:grid;gap:5px}
+.mi .cbar{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px}
+.mi .cbar s{display:block;background:var(--cc);text-decoration:none}
+.mi .lg{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;color:#C9C9D1;font-variant-numeric:tabular-nums}
+.mi .lg span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.mi .lg i{width:7px;height:7px;border-radius:2px;background:var(--cc)}
+.mi .foot{color:#6E6E78;font-size:9px;text-align:center;margin:0}
+.mi .vacio{flex:1;display:grid;place-items:center;color:var(--mute);font-size:16px;font-weight:600}
 `;
 
-function monthMarkup() {
+/* Pagos del mes en la imagen. `omit` = cuántos de los pagos más chicos se dejan fuera de la lista (salen en «+N pagos más»);
+   `k` = factor de tamaño de filas, celdas y letra (lo calcula monthImages para llenar la imagen sin espacio vacío). */
+function monthPagos() { return movimientos.map(procesar).filter(m => enMes(m.date)); }
+function monthMarkup(omit = 0, k = 1) {
   const y = state.month.year, mo = state.month.month, mes = MESES[mo].toLowerCase(), nDias = new Date(y, mo + 1, 0).getDate();
-  const L = movimientos.map(procesar).filter(m => enMes(m.date)).sort((a, c) => a.fecha.localeCompare(c.fecha) || String(a.conc).localeCompare(String(c.conc)));
+  const L = monthPagos().sort((a, c) => a.fecha.localeCompare(c.fecha) || String(a.conc).localeCompare(String(c.conc)));
   const mon = n => fmtMoney(n), monR = n => fmtMoney(Math.round(n)), tot = L.reduce((t, m) => t + m.imp, 0);
   const box = document.createElement('div'); box.className = 'mi';
   box.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
   if (!L.length) {
-    box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${y}</small></div></div><div class="vacio mi-cut">Sin pagos en ${mes}</div>`;
+    box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${y}</small></div></div><div class="vacio">Sin pagos en ${mes}</div>`;
     return new XMLSerializer().serializeToString(box);
   }
   const dia = m => Number(m.fecha.slice(8)), cat = m => catOf(m.cat).id;
   /* Mismo cálculo que Inicio: lo mínimo por día de apartado (lunes a sábado) para cubrir cada pago a tiempo, apartando desde el día 1. */
-  const ap = ritmoApartar(L.map(m => ({ off: Number(m.fecha.slice(8)) - 1, monto: m.imp })), 0, new Date(y, mo, 1));
+  const ap = ritmoApartar(L.map(m => ({ off: dia(m) - 1, monto: m.imp })), 0, new Date(y, mo, 1));
   const dias = L.map(dia), por = {}; L.forEach(m => { por[dia(m)] = (por[dia(m)] || 0) + m.imp; });
   const max = Math.max(...Object.values(por));
   const col = v => {
-    const t = Math.sqrt(Math.min(1, v / max)), i = Math.max(1, HEAT.findIndex(h => t <= h[0])), [t0, a] = HEAT[i - 1], [t1, c] = HEAT[i], k = (t - t0) / (t1 - t0);
-    return `rgb(${a.map((x, j) => Math.round(x + (c[j] - x) * k)).join(',')})`;
+    const t = Math.sqrt(Math.min(1, v / max)), i = Math.max(1, HEAT.findIndex(h => t <= h[0])), [t0, a] = HEAT[i - 1], [t1, c] = HEAT[i], f = (t - t0) / (t1 - t0);
+    return `rgb(${a.map((x, j) => Math.round(x + (c[j] - x) * f)).join(',')})`;
   };
-  const off = new Date(y, mo, 1).getDay(), filas = Math.ceil((off + nDias) / 7), sem = [];
-  const filasG = [];
+  const off = new Date(y, mo, 1).getDay(), filas = Math.ceil((off + nDias) / 7), sem = [], filasG = [];
   for (let w = 0; w < filas; w++) {
     let s = 0, fila = '';
     for (let d = 0; d < 7; d++) {
@@ -1457,25 +1455,30 @@ function monthMarkup() {
   const mx = Math.max(...sem);
   const grid = ['D', 'L', 'M', 'M', 'J', 'V', 'S', 'Total'].map(x => `<div class="dow">${x}</div>`).join('')
     + filasG.map((f, w) => f + `<div class="t"><b>${sem[w] ? monR(sem[w]) : '—'}</b><em><s style="width:${sem[w] ? Math.round(sem[w] / mx * 100) : 0}%"></s></em></div>`).join('');
+  /* Los pagos que no caben (los de menor importe) quedan fuera de la lista. */
+  const fuera = new Set([...L].sort((a, c) => a.imp - c.imp || c.fecha.localeCompare(a.fecha)).slice(0, omit));
+  const V = L.filter(m => !fuera.has(m));
   let wk = '';
   for (let w = 0; w < filas; w++) {
-    const ini = w * 7 - off + 1, fin = ini + 6, W = L.filter(m => dia(m) >= ini && dia(m) <= fin);
+    const ini = w * 7 - off + 1, fin = ini + 6, W = V.filter(m => dia(m) >= ini && dia(m) <= fin);
     if (!W.length) continue;
-    const a = Math.max(1, ini), b = Math.min(nDias, fin), sub = W.reduce((t, m) => t + m.imp, 0);
-    wk += `<div class="wk mi-cut"><div class="wh"><span>${a === b ? a : `${a} – ${b}`} ${MESES_CORTO[mo]}</span><b>${monR(sub)}</b></div>${W.map(m => `<div class="r" data-mc="${esc(cat(m))}"><div class="d"><b>${dia(m)}</b></div><div class="n">${esc(m.conc)}</div><div class="m${m.imp >= 2000 ? ' big' : ''}">${mon(m.imp)}</div></div>`).join('')}</div>`;
+    const a = Math.max(1, ini), b = Math.min(nDias, fin), sub = L.filter(m => dia(m) >= ini && dia(m) <= fin).reduce((t, m) => t + m.imp, 0);
+    wk += `<div class="wk"><div class="wh"><span>${a === b ? a : `${a} – ${b}`} ${MESES_CORTO[mo]}</span><b>${monR(sub)}</b></div>${W.map(m => `<div class="r" data-mc="${esc(cat(m))}"><div class="d">${dia(m)}</div><div class="n">${esc(m.conc)}</div><div class="m${m.imp >= 2000 ? ' big' : ''}">${mon(m.imp)}</div></div>`).join('')}</div>`;
   }
-  const top = [...L].sort((a, c) => c.imp - a.imp).slice(0, 3);
   const C = {}; L.forEach(m => { C[cat(m)] = (C[cat(m)] || 0) + m.imp; });
   const CL = Object.entries(C).sort((a, c) => c[1] - a[1]);
   const pct = v => `${Math.round(v / tot * 100)} %`;
   const ini = dias.reduce((a, c) => Math.min(a, c)), fin = dias.reduce((a, c) => Math.max(a, c));
+  const cols = L.length > 28 ? 3 : 2, kk = Math.max(0.5, k);
+  const vars = `--fi:${filas};--rh:${(15 * kk).toFixed(2)}px;--ch:${(30 * kk).toFixed(2)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px;--cf:${(10.5 * Math.min(1.3, Math.sqrt(kk))).toFixed(2)}px`;
+  box.setAttribute('style', vars);
+  const nota = omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado';
   box.innerHTML = `<div class="top"><div><h1>Pagos de ${mes}</h1><small>${plural(L.length, 'pago', 'pagos')} · del ${ini} al ${fin} de ${mes}</small></div>
     <div class="kp"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Por semana</span><b>${monR(ap.dia * 6)}</b></div><div><span>Por día</span><b>${monR(ap.dia)}</b></div></div></div>
-    <section class="mi-cut"><h2 class="sec">Calendario · más caliente = día más pesado</h2><div class="card"><div class="g">${grid}</div></div></section>
-    <section class="mi-cut"><h2 class="sec">Por semana</h2><div class="cols">${wk}</div></section>
-    <section class="pie mi-cut"><div><h2 class="sec">Lo más grande</h2>${top.map(m => `<div class="it" data-mc="${esc(cat(m))}"><span><i class="dot"></i>${esc(m.conc)}</span><b>${mon(m.imp)}</b><em>${dia(m)} de ${mes} · ${pct(m.imp)} del mes</em></div>`).join('')}</div>
-    <div><h2 class="sec">Por categoría</h2>${CL.map(([k, v]) => `<div class="it" data-mc="${esc(k)}"><span>${esc(k)}</span><b>${monR(v)} · ${pct(v)}</b><div class="bar"><s style="width:${Math.round(v / CL[0][1] * 100)}%"></s></div></div>`).join('')}</div></section>
-    <p class="foot">Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado, para cubrir cada pago a tiempo</p>`;
+    <div class="g">${grid}</div>
+    <div class="cols" style="column-count:${cols}">${wk}</div>
+    <div class="cat"><div class="cbar">${CL.map(([k2, v]) => `<s data-mc="${esc(k2)}" style="width:${v / tot * 100}%"></s>`).join('')}</div><div class="lg">${CL.map(([k2, v]) => `<span data-mc="${esc(k2)}"><i></i>${esc(k2)} ${pct(v)}</span>`).join('')}</div></div>
+    <p class="foot">${nota}</p>`;
   return new XMLSerializer().serializeToString(box);
 }
 
@@ -1484,19 +1487,28 @@ const IMG_SC = 2;
 
 async function monthImages(tipo = 'image/png') {
   const theme = 'dark';
-  const css = await monthCSS(), markup = monthMarkup();
-  // Mide la altura real y dónde termina cada renglón con un iframe del mismo ancho (así los media queries coinciden).
+  const css = await monthCSS();
+  // Mide con un iframe del mismo ancho (así los media queries coinciden) y busca el mayor tamaño de letra y filas con el que todo cabe en 720 × 720:
+  // si ni al tamaño mínimo caben todos los pagos, deja fuera los más chicos («+N pagos más»).
   const fr = document.createElement('iframe');
-  fr.style.cssText = `position:fixed;left:-9999px;top:0;width:${IMG_W}px;height:100px;border:0`;
-  fr.srcdoc = `<!DOCTYPE html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${css}</style></head><body>${markup}</body></html>`;
+  fr.style.cssText = `position:fixed;left:-9999px;top:0;width:${IMG_W}px;height:${IMG_H}px;border:0`;
+  fr.srcdoc = `<!DOCTYPE html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${css}</style></head><body>${monthMarkup()}</body></html>`;
   document.body.appendChild(fr);
-  let H;
+  let markup;
   try {
     await new Promise(r => { fr.onload = r; });
     await fr.contentDocument.fonts.ready;
-    H = Math.ceil(fr.contentDocument.body.firstElementChild.getBoundingClientRect().height);
+    const body = fr.contentDocument.body;
+    const cabe = (omit, k) => { body.innerHTML = monthMarkup(omit, k); const b = body.firstElementChild; return b.scrollHeight <= IMG_H + 1; };
+    const KMIN = 0.7, KMAX = 2.2, n = monthPagos().length;
+    let omit = 0;
+    while (omit < n - 1 && !cabe(omit, KMIN)) omit += omit < 6 ? 1 : 2;
+    let lo = KMIN, hi = KMAX;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (cabe(omit, mid)) lo = mid; else hi = mid; }
+    markup = monthMarkup(omit, lo);
   } finally { fr.remove(); }
-  const pages = [[0, H]];  // v228: siempre una sola imagen
+  const H = IMG_H;
+  const pages = [[0, H]];  // una sola imagen, cuadrada (v235)
   // El SVG se rasteriza ya a su tamaño final (ancho × escala), sin escalar un mapa de bits pequeño.
   const W = IMG_W * IMG_SC, Hs = H * IMG_SC;
   const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hs}" viewBox="0 0 ${IMG_W} ${H}" data-theme="${theme}"><foreignObject x="0" y="0" width="${IMG_W}" height="${H}"><style><![CDATA[${css}]]></style>${markup}</foreignObject></svg>`;
