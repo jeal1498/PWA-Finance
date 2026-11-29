@@ -12,3 +12,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 | Fecha | Odómetro | Litros | $/L | Total (redondeado) |
 |---|---|---|---|---|
 | 2026-11-29 | 94316 | 16 | 12.11 | 194 |
+
+## Dónde dispersar lo que sobra
+- Cuando el usuario diga cuánto dinero le sobró (después del gas), **sugerir a qué pagos mandarlo, con lógica**, mirando sus pagos pendientes (copia de la nube del hogar). No esperar que cubra todo: a veces trabaja pocas horas.
+- Orden por costo de atrasarse: 1) préstamos con interés o mora (apps de crédito) · 2) tandas y deudas a personas (compromiso, sin interés) · 3) pagos grandes sin interés (p. ej. compras) · 4) recurrentes chicos (lavandería, suscripciones). Lo que vence hoy o mañana sube un lugar. Si un abono cierra un pago pequeño, preferirlo.
+- Responder corto: a quién y cuánto, y qué queda para el siguiente turno. Registrar como abonado en la app solo si el usuario confirma cuáles pagó.
