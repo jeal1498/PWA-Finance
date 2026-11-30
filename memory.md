@@ -32,6 +32,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 
 - **Tanque GLP: capacidad 60 L; por seguridad lo llenan hasta 57 L (= lleno).** Método del usuario: pedir ~$300 (25 L) y que la bomba corte sola al llegar a 57 L; solo esas cargas «llenas» sirven para el km/L real (anotar odómetro, litros, precio y si cortó solo).
 
+- **Regla de carga (30-nov-2026, decisión del usuario): siempre pide 25 L al cerrar turno, sea día bueno o flojo** (la bomba corta sola al llegar a 57 L). Reemplaza la fórmula 20–25 % / litros que necesita. Ya no calcular el monto de la carga; solo registrar odómetro, litros reales, precio y si cortó solo, y reportar el % de gas del día contra lo generado en DiDi.
+
 ### Bitácora de turnos
 | Fecha | Horas | Generado | Gas | % gas |
 |---|---|---|---|---|
