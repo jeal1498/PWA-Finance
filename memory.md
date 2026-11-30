@@ -28,6 +28,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 
 - **Regla de dinero disponible (30-nov-2026): solo cuenta lo de DiDi** (efectivo en mano + saldo en tarjeta de DiDi); **Uber y viajes por fuera no se cuentan** para calcular gas ni apartados (Uber cobra comisión si lo retira antes del lunes). El 30-nov a las 17:40: efectivo $750 + tarjeta DiDi $714 (ayer y hoy) = $1,464, menos $200 de viaje por fuera = $1,264 de DiDi (hoy $887 + $377 de ayer).
 
+- **Carga al cerrar turno (30-nov-2026; cierre máx. 9 pm, haya o no llegado a la meta):** carga = lo menor entre los litros que necesita el día siguiente (150–190 km ÷ 8 = 19–24 L, $247–$311 a $13/L, menos lo que quede en el tanque) y el 25 % de lo generado en DiDi (objetivo 20 %; 30 % solo en días flojos). Al cerrar, pedir lo generado en DiDi y el nivel del tanque y dar el monto exacto.
+
 ### Bitácora de turnos
 | Fecha | Horas | Generado | Gas | % gas |
 |---|---|---|---|---|
