@@ -26,7 +26,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 - Si al dispersar el dinero ya no queda para un pago, el faltante es el pago completo (no restar lo que se fue a otros).
 - Ritmo: preguntar o estimar las horas del turno para calcular $/hora y cuánto falta para la meta.
 
-- **Regla de dinero disponible (30-nov-2026): solo cuenta lo de DiDi** (efectivo en mano + saldo en tarjeta de DiDi); **Uber y viajes por fuera no se cuentan** para calcular gas ni apartados (Uber cobra comisión si lo retira antes del lunes). El 30-nov a las 17:40: efectivo $750 + tarjeta DiDi $714 (ayer y hoy) = $1,464.
+- **Regla de dinero disponible (30-nov-2026): solo cuenta lo de DiDi** (efectivo en mano + saldo en tarjeta de DiDi); **Uber y viajes por fuera no se cuentan** para calcular gas ni apartados (Uber cobra comisión si lo retira antes del lunes). El 30-nov a las 17:40: efectivo $750 + tarjeta DiDi $714 (ayer y hoy) = $1,464, menos $200 de viaje por fuera = $1,264 de DiDi (hoy $887 + $377 de ayer).
 
 ### Bitácora de turnos
 | Fecha | Horas | Generado | Gas | % gas |
