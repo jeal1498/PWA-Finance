@@ -19,7 +19,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 - Responder corto: a quién y cuánto, y qué queda para el siguiente turno. Registrar como abonado en la app solo si el usuario confirma cuáles pagó.
 
 ## Metas y cálculos
-- **Jornada (30-nov-2026): mínimo 8 h, máximo 10 h; los km no son tope.** Mínimo de cobro del usuario: **$10 por km**. Gas ≈ $1.51 por km (12.11 ÷ 8). Generado necesario = $1,600 netos + $1.51 × km (8 h/150 km ≈ $1,830; 10 h/190 km ≈ $1,885). Con $10/km solo se llega a $1,600 netos con ~189 km (~10 h a 19 km/h).
+- **Jornada (30-nov-2026): mínimo 8 h, máximo 10 h; los km no son tope.** Mínimo de cobro del usuario: **$10 por km**. **Precio del GLP: $13/L (actualizado 30-nov-2026)**; gas ≈ $1.63 por km (13 ÷ 8). Generado necesario = $1,600 netos + $1.63 × km (8 h/150 km ≈ $1,830; 10 h/190 km ≈ $1,885). Con $10/km solo se llega a $1,600 netos con ~189 km (~10 h a 19 km/h).
 - **Medir km por turno**: anotar odómetro y hora al iniciar y al cerrar; km/h = km ÷ horas. Supuesto inicial 19 km/h; el 30-nov salió ~10 km/h (se corrige con la bitácora).
 - Meta diaria del usuario: **$1,620 netos** (apartado diario, lun–sáb). Bruto necesario = neto ÷ (1 − % de gas); con gas a 25 % son ~$2,160.
 - «Lo generado» = lo que le sobra después de cargar + lo que gastó en gas (ej.: sobraron $600 tras $194 de gas → generó $794). Cuando el usuario cuente su dinero al final del turno, sumar el gas para obtener lo generado; no asumir cifras.
