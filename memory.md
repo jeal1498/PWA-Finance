@@ -30,6 +30,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 
 - **Carga al cerrar turno (30-nov-2026; cierre máx. 9 pm, haya o no llegado a la meta):** carga = lo menor entre los litros que necesita el día siguiente (150–190 km ÷ 8 = 19–24 L, $247–$311 a $13/L, menos lo que quede en el tanque) y el 25 % de lo generado en DiDi (objetivo 20 %; 30 % solo en días flojos). Al cerrar, pedir lo generado en DiDi y el nivel del tanque y dar el monto exacto.
 
+- **Tanque GLP: capacidad 60 L; por seguridad lo llenan hasta 57 L (= lleno).** Método del usuario: pedir ~$300 (25 L) y que la bomba corte sola al llegar a 57 L; solo esas cargas «llenas» sirven para el km/L real (anotar odómetro, litros, precio y si cortó solo).
+
 ### Bitácora de turnos
 | Fecha | Horas | Generado | Gas | % gas |
 |---|---|---|---|---|
