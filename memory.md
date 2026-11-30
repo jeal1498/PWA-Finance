@@ -32,6 +32,6 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 | 2026-11-29 | ~3 | 794 | 194 | 24 % |
 | 2026-11-30 | 6:30 → 12:00 (parcial, 5.5 h) | 437 − 50 café = 387 | — | 55 km (94321 → 94376), $70/h, $7.9/km |
 
-Corte 30-nov 17:40 (Cancún): odo 94461 (+140 km desde 94321; +145 desde la carga 94316), generado $1,000 (DiDi 887 + Uber 113) ≈ $7.1/km; va a cargar GLP.
+Corte 30-nov 17:40 (Cancún): odo 94461 (+140 km desde 94321; +145 desde la carga 94316), generado $1,200 (DiDi 887 + Uber 113 + viaje por fuera 200) ≈ $8.6/km; va a cargar GLP.
 
 Inicio del turno 30-nov: odo 94321, GLP 2/4 de 57 L (~28 L).
