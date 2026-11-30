@@ -12,6 +12,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 | Fecha | Odómetro | Litros | $/L | Total (redondeado) |
 |---|---|---|---|---|
 | 2026-11-29 | 94316 | 16 | 12.11 | 194 |
+| 2026-11-30 | 94465 | 25 | 13 | 325 (NO lleno: se detuvo a los 25 L; km/L provisional 149 ÷ 25 = 6.0, no confiable) |
 
 ## Dónde dispersar lo que sobra
 - Cuando el usuario diga cuánto dinero le sobró (después del gas), **sugerir a qué pagos mandarlo, con lógica**, mirando sus pagos pendientes (copia de la nube del hogar). No esperar que cubra todo: a veces trabaja pocas horas.
