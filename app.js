@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v250';
+const APP_VERSION = 'v251';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -749,21 +749,26 @@ const CHEV = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6
 const provGuardar = () => { if (!pv.guardar(prov)) toast('No se pudo guardar en este teléfono'); };
 const nDiasMes = () => new Date(state.month.year, state.month.month + 1, 0).getDate();
 
-/* Plan de apartado (v250): cada pago pendiente (los mismos de Inicio) se reparte entre sus días de apartado, de hoy (o del 1.º en un mes futuro)
-   a su fecha, de lunes a sábado; lo atrasado se aparta hoy. `plan[d]` = [{m: pago, parte}]. */
+/* Plan de apartado (v251): cada día de apartado (lunes a sábado, de hoy —o del 1.º en un mes futuro— al fin del mes) se aparta lo mismo que dice Inicio
+   en «Apartado diario» (`metasInicio().dia`) y se asigna a los pagos pendientes por orden de fecha (lo atrasado primero); así cada pago queda cubierto
+   a tiempo. `plan[d]` = [{m: pago, parte}]. */
 let provPlan = [];
 function calcularPlan() {
   const { year, month } = state.month, n = nDiasMes(), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
   const plan = Array.from({ length: n + 1 }, () => []);
   if (vis < cur) return plan;
-  const ini = vis === cur ? HOY.getDate() : 1, iniMes = new Date(year, month, 1);
-  metasInicio().pendL.forEach(m => {
-    const due = m.date < iniMes ? ini : Math.max(ini, m.date.getDate());
-    let ds = []; for (let d = ini; d <= due; d++) if (new Date(year, month, d).getDay() !== 0) ds.push(d);
-    if (!ds.length) ds = [ini];
-    pv.repartir(m.pendiente, ds).forEach(x => { if (x.parte > 0) plan[x.dia].push({ m, parte: x.parte }); });
-  });
-  plan.forEach(l => l.sort((a, b) => a.m.date - b.m.date || a.m.pendiente - b.m.pendiente));
+  const ini = vis === cur ? HOY.getDate() : 1, { pendL, dia } = metasInicio();
+  const resto = pendL.slice().sort((a, b) => a.date - b.date || a.pendiente - b.pendiente).map(m => ({ m, falta: m.pendiente }));
+  for (let d = ini; d <= n && resto.some(x => x.falta > 0); d++) {
+    if (new Date(year, month, d).getDay() === 0) continue;
+    let cupo = dia;
+    for (const x of resto) {
+      if (cupo <= 0) break;
+      if (x.falta <= 0) continue;
+      const parte = r2(Math.min(cupo, x.falta));
+      plan[d].push({ m: x.m, parte }); x.falta = r2(x.falta - parte); cupo = r2(cupo - parte);
+    }
+  }
   return plan;
 }
 /* Cifras de un día: total a apartar (conceptos + sobres extra), lo ya marcado y si todo está marcado. */
