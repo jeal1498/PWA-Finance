@@ -1536,3 +1536,6 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .pr-dd { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .pr-tabla .pr-sub { flex: none; font-size: 13px; }
 .pr-tabla .pr-head strong { text-align: left; }
+
+/* Provisión (v259): la columna Fecha va centrada. */
+.pr-dh span:first-child, .pr-n { text-align: center; }
