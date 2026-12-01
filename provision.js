@@ -1,16 +1,16 @@
-/* Provisión: apartado diario por concepto (lo calcula la app a partir de los pagos pendientes), sobres extra por día
-   y apartados «provisionales». Lógica pura, sin DOM. Se guarda en localStorage de este teléfono (`finanzas_provision`):
+/* Provisión: apartado diario por concepto (lo calcula la app a partir de los pagos pendientes), sobres extra por día.
+  . Lógica pura, sin DOM. Se guarda en localStorage de este teléfono (`finanzas_provision`):
    solo las marcas de «ya aparté», los sobres extra y los provisionales; no lleva datos personales por defecto. */
 const KEY = 'finanzas_provision';
 const r2 = n => Math.round(n * 100) / 100;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const montoDe = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? r2(n) : 0; };
 
-const vacio = () => ({ meses: {}, marcas: {}, prov: [] });
+const vacio = () => ({ meses: {}, marcas: {} });
 export function cargar() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && typeof d === 'object') return { ...vacio(), ...d, meses: d.meses || {}, marcas: d.marcas || {}, prov: Array.isArray(d.prov) ? d.prov : [] };
+    if (d && typeof d === 'object') return { ...vacio(), ...d, meses: d.meses || {}, marcas: d.marcas || {} };
   } catch (e) { /* sin almacenamiento o dato dañado */ }
   return vacio();
 }
@@ -34,14 +34,3 @@ export function lista(d, k, dia) {
 }
 export const total = l => r2(l.reduce((t, s) => t + (s.m || 0), 0));
 export const marcado = l => r2(l.filter(s => s.ok).reduce((t, s) => t + (s.m || 0), 0));
-
-/* Provisionales: grupos {id, t, items:[sobre]}. */
-export const nuevoProv = t => ({ id: uid(), t: t || 'Provisional', items: [] });
-export function moverADia(d, k, grupoId, dia) {
-  const g = d.prov.find(x => x.id === grupoId);
-  if (!g || !g.items.length) return 0;
-  const l = lista(d, k, dia), n = g.items.length;
-  g.items.forEach(s => l.push({ ...s, id: uid() }));
-  g.items = [];
-  return n;
-}
