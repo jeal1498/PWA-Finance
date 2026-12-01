@@ -1590,3 +1590,7 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 
 /* Mosaico Total (v270): solo muestra la cifra, sin acción ni contorno. */
 .pv-g3 .pv-info { cursor: default; }
+
+/* Barra de 3 secciones (v279): General | Análisis | (+) | Ajustes; Inicio y Calendario ya no están en la barra. */
+.bottom-nav-inner { grid-template-columns: repeat(2, minmax(0, 1fr)) 72px minmax(0, 1fr); }
+.pv-g3 .pv-c.vacio b { font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0; }
