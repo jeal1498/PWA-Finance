@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v267';
+const APP_VERSION = 'v268';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -689,7 +689,7 @@ function inicioMosaicosHTML() {
   const yaVacio = !ya.length;
   state.provYaVacio = yaVacio;
   if (yaVacio && state.provF.includes('ya')) state.provF = state.provF.filter(x => x !== 'ya');
-  const F = state.provF, on = k => !F.length ? !(k === 'ya' && yaVacio) : k === 'total' ? false : k === 'pend' ? (yaVacio || F.includes('ya')) && F.includes('porvencer') : F.includes(k);
+  const F = state.provF, on = k => !F.length ? !(k === 'ya' && yaVacio) : k === 'total' ? false : k === 'pend' ? F.includes('porvencer') : F.includes(k);
   const btn = (k, cls, html, lab) => `<button type="button" class="${cls}" data-action="prov-f" data-f="${k}" aria-pressed="${on(k)}" aria-label="${lab}">${html}</button>`;
   const porV = sum(fut, 'pendiente');
   /* Pendiente es el «padre»: enciende Por vencer y ¡Pagar ya! juntos; cada uno se apaga solo. Pagado + Por vencer + ¡Pagar ya! = Total. Día y Semana solo cambian el monto. */
@@ -2365,10 +2365,10 @@ document.addEventListener('click', async e => {
     case 'sort': { const k = t.dataset.col, key = 'sort'; state[key] = { col: k, asc: state[key].col === k ? !state[key].asc : true }; render(); break; }
     case 'filter': { state.calDia = ''; const f = t.dataset.filter; state.filter = state.filter.includes(f) ? state.filter.filter(x => x !== f) : [...state.filter, f]; render(); break; }
     case 'prov-f': {
-      /* Con todo encendido (Total), tocar un mosaico lo apaga y deja los demás; tocarlo de nuevo lo vuelve a encender. Pendiente = Atrasados + Por vencer. */
+      /* Con todo encendido (Total), tocar un mosaico lo apaga y deja los demás; tocarlo de nuevo lo vuelve a encender. Pendiente filtra lo por vencer y Atrasados lo atrasado: son independientes. */
       state.calDia = '';
       const f = t.dataset.f, vacio = state.provYaVacio, ALL = vacio ? ['pagado', 'porvencer'] : ['pagado', 'ya', 'porvencer'];
-      const comp = f === 'pend' ? (vacio ? ['porvencer'] : ['ya', 'porvencer']) : [f];
+      const comp = [f === 'pend' ? 'porvencer' : f];
       let F = state.provF;
       if (f === 'total') F = [];
       else if (!F.length) F = ALL.filter(x => !comp.includes(x));
