@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v266';
+const APP_VERSION = 'v267';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -697,6 +697,8 @@ function inicioMosaicosHTML() {
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pv-mes pv-g3">${btn('total', 'pv-c', `<span class="pv-l">TOTAL</span><b>${$$m(tot)}</b>`, 'Total del mes: mostrar todos')}${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar pagos con abono')}${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(pend)}</b>`, 'Pendiente: mostrar lo atrasado y lo por vencer')}<div class="pv-c" role="group" aria-label="Apartado diario: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><span class="pv-l">DIARIO <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><div class="pv-c" role="group" aria-label="Apartado semanal: ${nSemTxt} semanas de apartado"><span class="pv-l">SEMANAL <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div><button type="button" class="pv-c danger${yaVacio ? ' vacio' : ''}" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button></div>`;
 }
+/* ¿Pasa el pago por el mosaico f? (Pagado = con abono, Atrasados = pendiente de hoy o antes, Por vencer = pendiente de mañana en adelante). */
+function pasaMosaico(m, f) { const d = daysFromToday(m.date); return f === 'ya' ? m.pendiente > 0 && d <= 0 : f === 'pagado' ? m.abo > 0 : f === 'porvencer' ? m.pendiente > 0 && d > 0 : true; }
 function renderProvisional() {
   const { base } = metasInicio();
   $('#kpi-dash').innerHTML = inicioMosaicosHTML();
@@ -704,7 +706,7 @@ function renderProvisional() {
   $('#kpi-dash').hidden = false;
   $('#list-caption').textContent = 'Inicio'; $('#list-count').textContent = '';
   /* Al entrar y sin mosaico encendido salen todos los pagos del mes; los mosaicos filtran. */
-  const pasa = (m, f) => { const d = daysFromToday(m.date); return f === 'ya' ? m.pendiente > 0 && d <= 0 : f === 'pagado' ? m.abo > 0 : f === 'porvencer' ? m.pendiente > 0 && d > 0 : true; };
+  const pasa = pasaMosaico;
   let items = F.length ? base.filter(m => F.some(f => pasa(m, f))) : base;
   /* Día y Semana son solo informativos: la tabla no cambia. */
   if (items.length) { $('#list').innerHTML = pagosTable({ base, items }, false); return; }
@@ -792,7 +794,8 @@ function calcularPlan() {
 }
 /* Cifras de un día: total a apartar, lo ya marcado y si todo está marcado. */
 function provDia(k, dia) {
-  const cs = provPlan[dia] || [], mk = c => !!provMarca(k, dia, c.m.id);
+  /* Los mosaicos filtran los conceptos de cada día. */
+  const F = state.provF, cs = (provPlan[dia] || []).filter(c => !F.length || F.some(f => pasaMosaico(c.m, f))), mk = c => !!provMarca(k, dia, c.m.id);
   const tot = r2(cs.reduce((t, c) => t + c.parte, 0)), hecho = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
   return { cs, tot, hecho, todos: cs.length > 0 && cs.every(mk) };
 }
@@ -821,7 +824,8 @@ function provTablaHTML(abrir) {
   if (abrir) provAbierto.add('d:' + abrir);
   provPlan = calcularPlan();
   const dias = [];
-  for (let d = 1; d <= n; d++) dias.push(provDiaHTML(d, k, hoyDia));
+  for (let d = 1; d <= n; d++) if (!state.provF.length || provDia(k, d).cs.length) dias.push(provDiaHTML(d, k, hoyDia));
+  if (!dias.length) return `<div class="empty"><strong>Sin pagos</strong>Prueba con otro mosaico.</div>`;
   return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>DÍA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
 }
 function renderProvision() {
