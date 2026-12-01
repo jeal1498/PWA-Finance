@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v249';
+const APP_VERSION = 'v250';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -749,84 +749,117 @@ const CHEV = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6
 const provGuardar = () => { if (!pv.guardar(prov)) toast('No se pudo guardar en este teléfono'); };
 const nDiasMes = () => new Date(state.month.year, state.month.month + 1, 0).getDate();
 
-function cuadreHTML(l, meta) {
-  const c = pv.cuadre(l, meta);
-  return c === 0 ? `<span class="pr-cuadra">Cuadra · ${fmtMoney(meta)}</span>` : c > 0 ? `<span class="pr-falta">Faltan ${fmtMoney(c)}</span>` : `<span class="pr-sobra">Sobran ${fmtMoney(-c)}</span>`;
+/* Plan de apartado (v250): cada pago pendiente (los mismos de Inicio) se reparte entre sus días de apartado, de hoy (o del 1.º en un mes futuro)
+   a su fecha, de lunes a sábado; lo atrasado se aparta hoy. `plan[d]` = [{m: pago, parte}]. */
+let provPlan = [];
+function calcularPlan() {
+  const { year, month } = state.month, n = nDiasMes(), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
+  const plan = Array.from({ length: n + 1 }, () => []);
+  if (vis < cur) return plan;
+  const ini = vis === cur ? HOY.getDate() : 1, iniMes = new Date(year, month, 1);
+  metasInicio().pendL.forEach(m => {
+    const due = m.date < iniMes ? ini : Math.max(ini, m.date.getDate());
+    let ds = []; for (let d = ini; d <= due; d++) if (new Date(year, month, d).getDay() !== 0) ds.push(d);
+    if (!ds.length) ds = [ini];
+    pv.repartir(m.pendiente, ds).forEach(x => { if (x.parte > 0) plan[x.dia].push({ m, parte: x.parte }); });
+  });
+  plan.forEach(l => l.sort((a, b) => a.m.date - b.m.date || a.m.pendiente - b.m.pendiente));
+  return plan;
+}
+/* Cifras de un día: total a apartar (conceptos + sobres extra), lo ya marcado y si todo está marcado. */
+function provDia(k, dia) {
+  const cs = provPlan[dia] || [], ex = pv.sobresDe(prov, k, dia);
+  const tot = r2(cs.reduce((t, c) => t + c.parte, 0) + pv.total(ex));
+  const hecho = r2(cs.filter(c => pv.marcada(prov, k, dia, c.m.id)).reduce((t, c) => t + c.parte, 0) + pv.marcado(ex));
+  const todos = cs.length + ex.length > 0 && cs.every(c => pv.marcada(prov, k, dia, c.m.id)) && ex.every(x => x.ok);
+  return { cs, ex, tot, hecho, todos };
+}
+function provConceptosHTML(k, dia, cs) {
+  if (!cs.length) return '';
+  const hoyISO = toISO(HOY);
+  return `<div class="pr-th"><span></span><span>VENCE</span><span>CONCEPTO</span><span>MONTO</span></div>` + cs.map(({ m, parte }) => {
+    const on = pv.marcada(prov, k, dia, m.id), v = toISO(m.date) < hoyISO;
+    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button><span class="pr-mo">${fmtMoney(parte)}</span></div>`;
+  }).join('');
 }
 function sobresHTML(l, ref) {
   return l.map(s => `<div class="pr-row" data-s="${s.id}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${!!s.ok}" data-action="pr-ok" data-ref="${ref}" data-id="${s.id}" aria-label="Marcar ${esc(s.t || 'sobre')} como apartado"></button><input class="pr-t" data-pr="t" data-ref="${ref}" data-id="${s.id}" value="${esc(s.t)}" placeholder="Sobre" aria-label="Etiqueta del sobre" maxlength="60" autocomplete="off"><label class="pr-m"><span>$</span><input data-pr="m" data-ref="${ref}" data-id="${s.id}" value="${s.m || ''}" inputmode="decimal" placeholder="0" aria-label="Monto del sobre"></label><button type="button" class="pr-x" data-action="pr-del" data-ref="${ref}" data-id="${s.id}" aria-label="Quitar sobre"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`).join('');
 }
-/* `ref`: «d:<día>» para un día del mes o «p:<id>» para un provisional. */
+/* `ref`: «d:<día>» para los sobres extra de un día o «p:<id>» para un provisional. */
 function listaRef(ref, crear) {
   const k = pv.mesKey(state.month.year, state.month.month);
   if (ref[0] === 'd') return crear ? pv.lista(prov, k, +ref.slice(2)) : pv.sobresDe(prov, k, +ref.slice(2));
   const g = prov.prov.find(x => x.id === ref.slice(2));
   return g ? g.items : [];
 }
-function provDiaHTML(dia, k, meta, hoyDia) {
-  const l = pv.sobresDe(prov, k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), c = pv.cuadre(l, meta);
-  const todos = l.length > 0 && l.every(s => s.ok), f = new Date(state.month.year, state.month.month, dia);
-  return `<div class="pr-card${open ? ' open' : ''}${c === 0 ? ' cuadra' : ''}${todos ? ' hecho' : ''}" data-ref="${ref}">
-    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><b>Día ${dia}</b><em class="${dia === hoyDia ? 'hoy' : ''}">${dia === hoyDia ? 'HOY' : DOW3[f.getDay()]}</em><strong>${todos ? '✓ ' : ''}${fmtMoney(meta)}</strong><span class="pr-chev">${CHEV}</span></button>
-    ${open ? provCuerpoHTML(l, ref, meta, true) : ''}</div>`;
+function provDiaHTML(dia, k, hoyDia) {
+  const { cs, ex, tot, todos } = provDia(k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), f = new Date(state.month.year, state.month.month, dia);
+  const monto = tot ? `${todos ? '✓ ' : ''}${fmtMoney(tot)}` : f.getDay() === 0 ? 'Libre' : '—';
+  const cuerpo = open ? `<div class="pr-body">${provConceptosHTML(k, dia, cs)}${sobresHTML(ex, ref)}${cs.length + ex.length ? '' : `<p class="pr-vacio">${f.getDay() === 0 ? 'Domingo libre: no se aparta.' : 'Nada que apartar este día.'}</p>`}
+    <div class="pr-bar"><button type="button" class="pr-btn ok" data-action="pr-todos" data-ref="${ref}">${todos ? 'Desmarcar' : 'Marcar todos'}</button><button type="button" class="pr-btn" data-action="pr-add" data-ref="${ref}">+ Sobre</button><span class="pr-cuadre">${tot ? fmtMoney(tot) : ''}</span></div></div>` : '';
+  return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}" data-ref="${ref}">
+    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><b>Día ${dia}</b><em class="${dia === hoyDia ? 'hoy' : ''}">${dia === hoyDia ? 'HOY' : DOW3[f.getDay()]}</em><strong class="${tot ? '' : 'libre'}">${monto}</strong><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
 }
-function provCuerpoHTML(l, ref, meta, esDia) {
-  const todos = l.length > 0 && l.every(s => s.ok);
-  return `<div class="pr-body">${l.length ? sobresHTML(l, ref) : '<p class="pr-vacio">Sin sobres</p>'}
-    <div class="pr-bar"><button type="button" class="pr-btn ok" data-action="pr-todos" data-ref="${ref}">${todos ? 'Desmarcar' : 'Marcar todos'}</button><button type="button" class="pr-btn" data-action="pr-add" data-ref="${ref}">+ Sobre</button><span class="pr-cuadre">${esDia ? cuadreHTML(l, meta) : `<span class="pr-suma">${fmtMoney(pv.total(l))}</span>`}</span></div>
-    ${esDia ? `<button type="button" class="pr-link" data-action="pr-copiar" data-ref="${ref}">Copiar estos sobres a todos los días del mes</button>` : `<div class="pr-bar2"><button type="button" class="pr-link" data-action="pr-mover" data-ref="${ref}">Mover a un día del mes</button><button type="button" class="pr-link peligro" data-action="pr-delgrupo" data-ref="${ref}">Quitar</button></div>`}</div>`;
+function provGrupoHTML(g) {
+  const ref = 'p:' + g.id, open = provAbierto.has(ref), l = g.items, todos = l.length > 0 && l.every(s => s.ok);
+  return `<div class="pr-card${open ? ' open' : ''}" data-ref="${ref}"><button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><b>${esc(g.t)}</b><strong>${fmtMoney(pv.total(l))}</strong><span class="pr-chev">${CHEV}</span></button>${open ? `<div class="pr-nombre"><input data-pr="g" data-ref="${ref}" value="${esc(g.t)}" aria-label="Nombre del provisional" maxlength="40" autocomplete="off"></div><div class="pr-body">${l.length ? sobresHTML(l, ref) : '<p class="pr-vacio">Sin sobres</p>'}
+    <div class="pr-bar"><button type="button" class="pr-btn ok" data-action="pr-todos" data-ref="${ref}">${todos ? 'Desmarcar' : 'Marcar todos'}</button><button type="button" class="pr-btn" data-action="pr-add" data-ref="${ref}">+ Sobre</button><span class="pr-cuadre"><span class="pr-suma">${fmtMoney(pv.total(l))}</span></span></div>
+    <div class="pr-bar2"><button type="button" class="pr-link" data-action="pr-mover" data-ref="${ref}">Mover a un día del mes</button><button type="button" class="pr-link peligro" data-action="pr-delgrupo" data-ref="${ref}">Quitar</button></div></div>` : ''}</div>`;
 }
+function provCifras(k) {
+  let objetivo = 0, hecho = 0; const n = nDiasMes();
+  for (let d = 1; d <= n; d++) { const x = provDia(k, d); objetivo += x.tot; hecho += x.hecho; }
+  return { objetivo, hecho };
+}
+const provTopHTML = (k, hoyDia) => { const { objetivo, hecho } = provCifras(k); return `<div class="pr-top"><div><span class="pv-l">${hoyDia ? 'HOY APARTAR' : 'A APARTAR'}</span><b id="pr-hoy">${fmtMoney(hoyDia ? provDia(k, hoyDia).tot : objetivo)}</b></div><i class="pr-div" aria-hidden="true"></i><div><span class="pv-l">APARTADO</span><b id="pr-hecho">${fmtMoney(hecho)} <small>de ${fmtMoney(objetivo)}</small></b></div></div>`; };
 function renderProvision() {
-  const { year, month } = state.month, k = pv.mesKey(year, month), n = nDiasMes(), meta = pv.metaDe(prov, k);
-  const esActual = year === HOY.getFullYear() && month === HOY.getMonth(), hoyDia = esActual ? HOY.getDate() : 0;
+  const { year, month } = state.month, k = pv.mesKey(year, month), n = nDiasMes();
+  const hoyDia = year === HOY.getFullYear() && month === HOY.getMonth() ? HOY.getDate() : 0;
   if (provIniciado !== k) { provIniciado = k; provAbierto.clear(); if (hoyDia) provAbierto.add('d:' + hoyDia); }
-  let objetivo = 0, hecho = 0;
-  for (let d = 1; d <= n; d++) { const l = pv.sobresDe(prov, k, d); objetivo += meta; hecho += pv.marcado(l); }
+  provPlan = calcularPlan();
   $('#kpi-dash').hidden = true;
   $('#list-caption').textContent = 'Provisión'; $('#list-count').textContent = '';
   const dias = [];
-  for (let d = 1; d <= n; d++) dias.push(provDiaHTML(d, k, meta, hoyDia));
-  const provs = prov.prov.map(g => {
-    const ref = 'p:' + g.id, open = provAbierto.has(ref);
-    return `<div class="pr-card${open ? ' open' : ''}" data-ref="${ref}"><button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><b>${esc(g.t)}</b><strong>${fmtMoney(pv.total(g.items))}</strong><span class="pr-chev">${CHEV}</span></button>${open ? `<div class="pr-nombre"><input data-pr="g" data-ref="${ref}" value="${esc(g.t)}" aria-label="Nombre del provisional" maxlength="40" autocomplete="off"></div>${provCuerpoHTML(g.items, ref, 0, false)}` : ''}</div>`;
-  }).join('');
+  for (let d = 1; d <= n; d++) dias.push(provDiaHTML(d, k, hoyDia));
   $('#list').innerHTML = `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
-    <div class="pr-top"><label><span class="pv-l">META POR DÍA</span><span class="pr-meta"><i>$</i><input id="pr-meta" value="${meta}" inputmode="decimal" aria-label="Meta por día de este mes"></span></label><i class="pr-div" aria-hidden="true"></i><div><span class="pv-l">APARTADO</span><b id="pr-hecho">${fmtMoney(hecho)} <small>de ${fmtMoney(objetivo)}</small></b></div></div>
+    ${provTopHTML(k, hoyDia)}
     <div class="pr-sec"><span>DÍAS DEL MES</span><small>${n} días</small></div>
     ${dias.join('')}
     <div class="pr-sec"><span>PROVISIONAL</span><button type="button" class="pr-mas" data-action="pr-nuevo">+ Nuevo</button></div>
-    ${provs || '<p class="pr-vacio">Sin apartados provisionales. Crea uno para guardar montos que aún no tienen día.</p>'}`;
+    ${prov.prov.map(provGrupoHTML).join('') || '<p class="pr-vacio">Sin apartados provisionales. Crea uno para guardar montos que aún no tienen día.</p>'}`;
 }
-/* Actualiza cifras sin redibujar (así no se pierde el foco al teclear). */
+/* Actualiza cifras sin redibujar (así no se pierde el foco al teclear en un sobre). */
 function provRefrescarCifras(ref) {
-  const k = pv.mesKey(state.month.year, state.month.month), meta = pv.metaDe(prov, k), card = $(`.pr-card[data-ref="${ref}"]`);
-  if (card) {
-    const l = listaRef(ref, false), esDia = ref[0] === 'd';
-    const tot = card.querySelector('.pr-head strong');
-    if (tot) tot.textContent = (esDia ? (l.length && l.every(s => s.ok) ? '✓ ' : '') + fmtMoney(meta) : fmtMoney(pv.total(l)));
-    const cu = card.querySelector('.pr-cuadre'); if (cu) cu.innerHTML = esDia ? cuadreHTML(l, meta) : `<span class="pr-suma">${fmtMoney(pv.total(l))}</span>`;
-    card.classList.toggle('cuadra', esDia && pv.cuadre(l, meta) === 0);
+  const k = pv.mesKey(state.month.year, state.month.month), card = $(`.pr-card[data-ref="${ref}"]`);
+  if (card && ref[0] === 'd') {
+    const x = provDia(k, +ref.slice(2)), tot = card.querySelector('.pr-head strong'), cu = card.querySelector('.pr-cuadre');
+    if (tot) tot.textContent = x.tot ? (x.todos ? '✓ ' : '') + fmtMoney(x.tot) : '—';
+    if (cu) cu.textContent = x.tot ? fmtMoney(x.tot) : '';
+    card.classList.toggle('hecho', x.todos);
+  } else if (card) {
+    const l = listaRef(ref, false), tot = card.querySelector('.pr-head strong'); if (tot) tot.textContent = fmtMoney(pv.total(l));
+    const su = card.querySelector('.pr-suma'); if (su) su.textContent = fmtMoney(pv.total(l));
   }
-  let hecho = 0; const n = nDiasMes();
-  for (let d = 1; d <= n; d++) hecho += pv.marcado(pv.sobresDe(prov, k, d));
-  const h = $('#pr-hecho'); if (h) h.innerHTML = `${fmtMoney(hecho)} <small>de ${fmtMoney(meta * n)}</small>`;
+  const { objetivo, hecho } = provCifras(k), h = $('#pr-hecho'); if (h) h.innerHTML = `${fmtMoney(hecho)} <small>de ${fmtMoney(objetivo)}</small>`;
+  const hoy = $('#pr-hoy'), hd = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
+  if (hoy) hoy.textContent = fmtMoney(hd ? provDia(k, hd).tot : objetivo);
 }
 function provAccion(a, t) {
   const ref = t.dataset.ref, k = pv.mesKey(state.month.year, state.month.month);
   switch (a) {
     case 'pr-toggle': provAbierto.has(ref) ? provAbierto.delete(ref) : provAbierto.add(ref); renderProvision(); return;
+    case 'pr-mk': { const dia = +t.dataset.dia; pv.marcar(prov, k, dia, t.dataset.id, !pv.marcada(prov, k, dia, t.dataset.id)); break; }
+    case 'pr-det': openDetail(t.dataset.id); return;
     case 'pr-ok': { const s = listaRef(ref, true).find(x => x.id === t.dataset.id); if (s) s.ok = !s.ok; break; }
     case 'pr-del': { const l = listaRef(ref, true), i = l.findIndex(x => x.id === t.dataset.id); if (i >= 0) l.splice(i, 1); break; }
-    case 'pr-todos': { const l = listaRef(ref, true), on = !(l.length && l.every(s => s.ok)); l.forEach(s => { s.ok = on; }); break; }
-    case 'pr-add': {
-      const l = listaRef(ref, true), meta = pv.metaDe(prov, k), falta = ref[0] === 'd' ? Math.max(0, pv.cuadre(l, meta)) : 0;
-      l.push(pv.sobre(ref[0] === 'd' ? `Sobre ${l.length + 1}` : '', falta)); provAbierto.add(ref); break;
+    case 'pr-todos': {
+      const l = listaRef(ref, true);
+      if (ref[0] === 'd') { const dia = +ref.slice(2), x = provDia(k, dia), on = !x.todos; x.cs.forEach(c => pv.marcar(prov, k, dia, c.m.id, on)); l.forEach(s => { s.ok = on; }); }
+      else { const on = !(l.length && l.every(s => s.ok)); l.forEach(s => { s.ok = on; }); }
+      break;
     }
-    case 'pr-copiar': {
-      const dia = +ref.slice(2); pv.copiarATodos(prov, k, dia, nDiasMes()); provGuardar(); renderProvision();
-      toast(`Sobres del día ${dia} copiados a los ${nDiasMes()} días`); return;
-    }
+    case 'pr-add': { const l = listaRef(ref, true); l.push(pv.sobre('', 0)); provAbierto.add(ref); break; }
     case 'pr-nuevo': { const g = pv.nuevoProv(''); prov.prov.push(g); provAbierto.add('p:' + g.id); break; }
     case 'pr-delgrupo': {
       const g = prov.prov.find(x => x.id === ref.slice(2)); if (!g) return;
@@ -850,12 +883,6 @@ function provAccion(a, t) {
 }
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'pr-meta') {
-    t.value = t.value.replace(/[^\d.,]/g, '');
-    pv.ponerMeta(prov, pv.mesKey(state.month.year, state.month.month), t.value); provGuardar();
-    $$('.pr-card[data-ref^="d:"]').forEach(c => provRefrescarCifras(c.dataset.ref));
-    return;
-  }
   const f = t.dataset && t.dataset.pr;
   if (!f) return;
   const ref = t.dataset.ref;
@@ -866,7 +893,6 @@ document.addEventListener('input', e => {
   else { t.value = t.value.replace(/[^\d.,]/g, ''); s.m = pv.montoDe(t.value); }
   provGuardar(); provRefrescarCifras(ref);
 });
-document.addEventListener('change', e => { if (e.target.id === 'pr-meta' && !e.target.value) e.target.value = pv.metaDe(prov, pv.mesKey(state.month.year, state.month.month)); });
 
 function renderList(groups, caption, countText, emptyKind, baseEmpty) {
   $('#list-caption').textContent = caption;
@@ -2329,7 +2355,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'view': if (t.dataset.view !== state.view) setView(t.dataset.view); break;
-    case 'pr-toggle': case 'pr-ok': case 'pr-del': case 'pr-todos': case 'pr-add': case 'pr-copiar': case 'pr-nuevo': case 'pr-delgrupo': case 'pr-mover': case 'pr-mover-a': provAccion(a, t); break;
+    case 'pr-toggle': case 'pr-mk': case 'pr-det': case 'pr-ok': case 'pr-del': case 'pr-todos': case 'pr-add': case 'pr-nuevo': case 'pr-delgrupo': case 'pr-mover': case 'pr-mover-a': provAccion(a, t); break;
     case 'add': openRapido(); break;
     case 'r-cat': { const c = sheet.ctx; c.cat = t.dataset.cat; c.catElegida = true; pintarRapido(); break; }
     case 'r-catpanel': sheet.ctx.panel = !sheet.ctx.panel; pintarRapido(); break;

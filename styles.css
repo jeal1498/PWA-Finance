@@ -1469,3 +1469,24 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .pr-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
 .pr-dias button { height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--tile-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; }
 .pr-dias button.hoy { border-color: var(--ink); }
+
+/* Provisión (v250): conceptos con su parte del día, en el formato de las filas de la tabla. */
+.pr-top { grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); }
+.pr-body { padding: 0 0 12px; }
+.pr-row, .pr-bar, .pr-bar2, .pr-vacio { padding-inline: 12px; margin-inline: 0; }
+.pr-link { margin-inline: 12px; }
+.pr-head strong.libre { color: var(--muted); font-weight: 600; font-size: 14px; }
+.pr-th, .pr-r { display: grid; grid-template-columns: 30px 54px minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding: 0 14px 0 12px; }
+.pr-th { height: 30px; background: var(--tile-2); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: var(--muted); }
+.pr-th span:nth-child(2) { text-align: center; } .pr-th span:last-child { text-align: right; }
+.pr-r { height: 48px; background: var(--tile); border-top: 1px solid var(--surface); box-shadow: inset 4px 0 0 rgb(var(--cc, var(--ink-rgb))); }
+.pr-r.v { box-shadow: inset 4px 0 0 var(--danger); }
+.pr-r .pr-ck { margin-left: 2px; width: 22px; height: 22px; }
+.pr-f { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.pr-f b { font-size: 20px; font-weight: 800; }
+.pr-f small { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+.pr-r.v .pr-f small { color: var(--danger-text); }
+.pr-c { min-width: 0; padding: 0 0 0 2px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-mo { font-size: 15.5px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-r.on .pr-f, .pr-r.on .pr-c, .pr-r.on .pr-mo { opacity: .45; }
+.pr-r.on .pr-c { text-decoration: line-through; }

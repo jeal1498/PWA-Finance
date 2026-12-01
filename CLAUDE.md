@@ -108,6 +108,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v249: pestaña Provisión** (`renderProvision()` en `app.js`, lógica pura en `provision.js`; barra inferior Inicio | Calendario | Provisión | (+) | Análisis | Ajustes, etiquetas de 11 px): meta por día editable por mes (por defecto $1,620), tarjeta por cada día del mes que se abre en una sublista de **sobres** (casilla, etiqueta, monto, quitar; «Marcar todos», «+ Sobre» y cuadre «Cuadra / Faltan / Sobran»; «Copiar estos sobres a todos los días» fija la plantilla) y bloque **Provisional** (grupos con sus sobres; «Mover a un día del mes» los pasa al día elegido). Se guarda en `localStorage` (`finanzas_provision`, solo este teléfono, no se sincroniza; se vacía al cambiar de cuenta).
 
+**v250: Provisión por conceptos** (reemplaza la meta fija y los sobres de plantilla de v249): cada pago pendiente (los mismos de Inicio, `metasInicio().pendL`) se reparte entre sus días de apartado, de hoy (o del 1.º en un mes futuro) a su fecha, de lunes a sábado; lo atrasado se aparta hoy (`calcularPlan()`, `pv.repartir()`: partes hacia arriba, la última lleva lo que falte). Cada día abre una tabla con el formato de las filas de Inicio (franja y fondo por categoría; casilla, vence, concepto —toca para abrir el pago— y su parte); «Marcar todos», «+ Sobre» (extras a mano) y suma del día. Las marcas, los extras y los provisionales siguen en `localStorage` (`finanzas_provision`).
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
