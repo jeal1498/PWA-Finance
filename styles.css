@@ -1526,3 +1526,13 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 
 /* Provisión (v257): el monto de cada concepto es editable. */
 .pr-mi { width: 76px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--tile-2); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Provisión (v258): columnas Fecha · Día · Pagos · Monto, todo alineado a la izquierda. */
+.pr-dh, .pr-tabla .pr-head { display: grid; grid-template-columns: 50px 90px 70px minmax(0, 1fr) 18px; column-gap: 6px; justify-content: stretch; text-align: left; }
+.pr-dh { padding: 0 14px 0 18px; }
+.pr-dh span:nth-child(4) { grid-column: 4 / 6; }
+.pr-tabla .pr-head { padding: 0 14px 0 18px; }
+.pr-n { font-size: 16px; font-weight: 800; }
+.pr-dd { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.pr-tabla .pr-sub { flex: none; font-size: 13px; }
+.pr-tabla .pr-head strong { text-align: left; }

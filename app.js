@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v257';
+const APP_VERSION = 'v258';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -808,10 +808,10 @@ function provConceptosHTML(k, dia, cs) {
 function provDiaHTML(dia, k, hoyDia) {
   const { cs, tot, todos } = provDia(k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), f = new Date(state.month.year, state.month.month, dia);
   const monto = tot ? `${todos ? '✓ ' : ''}${fmtMoney(tot)}` : f.getDay() === 0 ? 'Libre' : '—';
-  const n = cs.length, sub = [dia === hoyDia ? 'Hoy' : '', n ? plural(n, 'pago', 'pagos') : ''].filter(Boolean).map(x => `• ${x}`).join(' ');
+  const n = cs.length, sub = n ? plural(n, 'pago', 'pagos') : '';
   const cuerpo = open ? `<div class="pr-body">${provConceptosHTML(k, dia, cs)}${n ? '' : `<p class="pr-vacio">${f.getDay() === 0 ? 'Domingo libre: no se aparta.' : 'Nada que apartar este día.'}</p>`}</div>` : '';
   return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}${dia === hoyDia ? ' hoy' : ''}" data-ref="${ref}">
-    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><span class="pr-dn"><b>${dia}</b> ${DIAS[f.getDay()][0].toUpperCase() + DIAS[f.getDay()].slice(1)}</span><span class="pr-sub">${sub}</span><strong class="${tot ? '' : 'libre'}">${monto}</strong><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
+    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><b class="pr-n">${dia}</b><span class="pr-dd">${DIAS[f.getDay()][0].toUpperCase() + DIAS[f.getDay()].slice(1)}</span><span class="pr-sub">${sub}</span><strong class="${tot ? '' : 'libre'}">${monto}</strong><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
 }
 function provCifras(k) {
   let objetivo = 0, hecho = 0; const n = nDiasMes();
@@ -831,7 +831,7 @@ function renderProvision() {
   $('#list').innerHTML = `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     ${provTopHTML(k, hoyDia)}
-    <div class="pr-tabla"><div class="pr-dh"><span>DÍA</span><span>A APARTAR</span></div>${dias.join('')}</div>`;
+    <div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>DÍA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
 }
 /* Marcar = abonar al pago lo que se apartó (se ve en la tabla de Inicio); desmarcar = quitar ese abono. */
 async function provMarcar(dia, id, monto) {
