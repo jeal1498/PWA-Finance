@@ -1,5 +1,5 @@
 // Service worker: Finanzas funciona offline. Sube CACHE en cada cambio o el teléfono no se actualiza.
-const CACHE = 'finanzas-v290';
+const CACHE = 'finanzas-v291';
 const ASSETS = [
   './',
   'index.html',
