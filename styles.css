@@ -1503,3 +1503,12 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .pr-sub { font-size: 13px; font-weight: 500; color: var(--muted); }
 .pr-tabla .pr-head strong { margin: 0; font-size: 15.5px; font-weight: 700; text-align: right; }
 .pr-tabla .pr-body { border-top: 0; background: var(--surface); }
+
+/* Provisión (v253): filas de día delgadas en una sola línea («4 Viernes • 4 pagos • $497»). */
+.pr-tabla .pr-head { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 14px; }
+.pr-dn { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.pr-dn b { font-size: 16px; font-weight: 800; margin-right: 2px; }
+.pr-tabla .pr-sub { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-tabla .pr-head strong { font-size: 14.5px; }
+.pr-tabla .pr-chev svg { width: 16px; height: 16px; }
+.pr-tabla .pr-card { border-top-width: 1px; }

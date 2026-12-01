@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v252';
+const APP_VERSION = 'v253';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -798,11 +798,11 @@ function listaRef(ref, crear) {
 function provDiaHTML(dia, k, hoyDia) {
   const { cs, ex, tot, todos } = provDia(k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), f = new Date(state.month.year, state.month.month, dia);
   const monto = tot ? `${todos ? '✓ ' : ''}${fmtMoney(tot)}` : f.getDay() === 0 ? 'Libre' : '—';
-  const n = cs.length + ex.length, sub = `${dia === hoyDia ? 'Hoy' + (n ? ' · ' : '') : ''}${n ? plural(n, 'pago', 'pagos') : ''}`;
+  const n = cs.length + ex.length, sub = [dia === hoyDia ? 'Hoy' : '', n ? plural(n, 'pago', 'pagos') : ''].filter(Boolean).map(x => `• ${x}`).join(' ');
   const cuerpo = open ? `<div class="pr-body">${provConceptosHTML(k, dia, cs)}${sobresHTML(ex, ref)}${n ? '' : `<p class="pr-vacio">${f.getDay() === 0 ? 'Domingo libre: no se aparta.' : 'Nada que apartar este día.'}</p>`}
     <div class="pr-bar"><button type="button" class="pr-btn ok" data-action="pr-todos" data-ref="${ref}">${todos ? 'Desmarcar' : 'Marcar todos'}</button><button type="button" class="pr-btn" data-action="pr-add" data-ref="${ref}">+ Sobre</button><span class="pr-cuadre">${tot ? fmtMoney(tot) : ''}</span></div></div>` : '';
   return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}${dia === hoyDia ? ' hoy' : ''}" data-ref="${ref}">
-    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><span class="pr-f"><b>${dia}</b><small>${DOW3[f.getDay()]}</small></span><span class="pr-sub">${sub}</span><strong class="${tot ? '' : 'libre'}">${monto}</strong><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
+    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><span class="pr-dn"><b>${dia}</b> ${DIAS[f.getDay()][0].toUpperCase() + DIAS[f.getDay()].slice(1)}</span><span class="pr-sub">${sub}</span><strong class="${tot ? '' : 'libre'}">${monto}</strong><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
 }
 function provCifras(k) {
   let objetivo = 0, hecho = 0; const n = nDiasMes();
