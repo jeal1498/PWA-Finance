@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v284';
+const APP_VERSION = 'v285';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -843,16 +843,16 @@ function provConceptosHTML(k, dia, cs) {
   return cs.map(({ m, parte, pagado }) => {
     const on = !!pagado || !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO && !pagado;
     const pasado = state.month.year * 12 + state.month.month < HOY.getFullYear() * 12 + HOY.getMonth();
-    const monto = on || pasado ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<input class="pr-mi" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}">`;
+    const monto = on || pasado ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<label class="pr-mw"><i>$</i><input class="pr-mi" style="width:${String(parte).length + 0.4}ch" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}"></label>`;
     return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk"${pagado ? ' disabled' : ''} data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}</div>`;
-  }).join('');
+  }).join('') + `<div class="pr-tot"><span>Total</span><b>${fmtMoney(cs.reduce((t, c) => t + c.parte, 0))}</b></div>`;
 }
 function provDiaHTML(dia, k, hoyDia) {
   const { cs, tot, todos } = provDia(k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), f = new Date(state.month.year, state.month.month, dia);
   const n = cs.length, txt = n ? plural(n, 'pago', 'pagos') : f.getDay() === 0 ? 'Libre' : '—';
   const cuerpo = open ? `<div class="pr-body">${provConceptosHTML(k, dia, cs)}</div>` : '';
   return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}${dia === hoyDia ? ' hoy' : ''}" data-ref="${ref}">
-    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><span class="pr-f"><b>${dia}</b><small>${DIAS[f.getDay()].slice(0, 3)}</small></span><span class="pr-cn"><b${n ? '' : ' class="mut"'}>${txt}</b><span class="pr-chev">${CHEV}</span></span><span class="pr-mo">${tot ? fmtMoney(tot) : ''}</span></button>${cuerpo}</div>`;
+    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><span class="pr-f"><b>${dia}</b><small>${DIAS[f.getDay()].slice(0, 3)}</small></span><span class="pr-cn"><b${n ? '' : ' class="mut"'}>${txt}</b></span><span class="pr-mo">${tot && !open ? fmtMoney(tot) : ''}</span><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
 }
 /* Tabla de días del mes (la usan Provisión y Calendario). `abrir` = día que se despliega, p. ej. el que se toca en el calendario. */
 function provTablaHTML(abrir) {
@@ -865,7 +865,7 @@ function provTablaHTML(abrir) {
   const todos = ['pagado', 'porvencer', 'ya'].every(x => state.provF.includes(x));
   for (let d = 1; d <= n; d++) if (todos || provDia(k, d).cs.length) dias.push(provDiaHTML(d, k, hoyDia));
   if (!dias.length) return `<div class="empty"><strong>Sin pagos</strong>Enciende algún mosaico.</div>`;
-  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
+  return `<div class="pr-tabla"><div class="pr-dh g"><span>FECHA</span><span>PAGOS</span><span>MONTO</span><span></span></div>${dias.join('')}</div>`;
 }
 /* Tabla en formato Inicio: un pago por fila con su estatus (−11 d atrasado, en 14 d por vencer); los mosaicos encendidos filtran. */
 function provInicioHTML() {
