@@ -1630,3 +1630,10 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pv-g3 .pv-dest .pv-l { color: var(--on-ink) !important; opacity: .7; }
 .pv-g3 .pv-dest .pv-l small { color: inherit !important; }
 .pv-g3 .pv-dest b { color: var(--on-ink) !important; font-size: 28px !important; letter-spacing: -.04em !important; }
+
+/* Calendario contraíble (v284): el encabezado D L M M J V S se toca para dejar solo la semana en curso. */
+.pt.cal .cal-grid { position: relative; padding-top: 14px; }
+.cal-ch { position: absolute; left: 0; right: 0; top: 0; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; z-index: 1; }
+.cal-grab { position: absolute; left: 50%; top: 6px; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: rgb(var(--ink-rgb) / .22); pointer-events: none; }
+.cal-chev { position: absolute; right: 10px; top: 16px; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; pointer-events: none; }
+.cal-grid.corto .cal-chev { transform: rotate(180deg); }

@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v283';
+const APP_VERSION = 'v284';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -330,6 +330,8 @@ const state = {
   provF: ['pagado', 'porvencer', 'ya'],
   /* Formato de la tabla bajo el calendario: 'inicio' (pagos con su estatus) o 'general' (días con sus conceptos). */
   provTab: lsGet('finanzas_tabla') === 'inicio' ? 'inicio' : 'general',
+  /* Calendario contraído a la semana en curso (se toca el encabezado D L M M J V S). */
+  provCorto: false,
   provPer: '',
   provPrev: true,
   provYaVacio: false,
@@ -615,7 +617,7 @@ function celdaDia(iso, list, hoy, d, mo, wd = '') {
 const calPie = () => '';  // v224: se quitó el pie (escala, Hoy y Mes | Semana)
 /* Resumen de lo que muestra la tabla (un día, la semana o el mes). */
 const resumenCal = (titulo, list, conTodo) => `<div class="cal-sum"><div><b>${titulo}</b><small>${list.length ? plural(list.length, 'pago', 'pagos') : 'Sin pagos'}</small></div><div class="cal-sum-r"><span>Pendiente</span><b>${fmtMoney(sum(list, 'pendiente'))}</b>${conTodo ? '<button type="button" class="cal-todo" data-action="cal-dia" data-dia="">Todo el mes</button>' : ''}</div></div>`;
-function calendarioHTML(b, pliegue = '') {
+function calendarioHTML(b, pliegue = '', corto = false) {
   const y = state.month.year, mo = state.month.month, pre = `${y}-${String(mo + 1).padStart(2, '0')}`;
   const porDia = new Map();
   b.base.filter(m => enMes(m.date)).forEach(m => (porDia.get(m.fecha) || porDia.set(m.fecha, []).get(m.fecha)).push(m));
@@ -634,9 +636,15 @@ function calendarioHTML(b, pliegue = '') {
     else if (d > n) cells.push(`<span class="cal-f" aria-hidden="true">${d - n}</span>`);
     else { const iso = `${pre}-${String(d).padStart(2, '0')}`; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo)); }
   }
+  /* Contraído: solo la semana en curso (la de hoy en el mes actual; la primera en otro mes). */
+  if (corto) {
+    const sel = y === HOY.getFullYear() && mo === HOY.getMonth() ? Math.floor((offset + HOY.getDate() - 1) / 7) : 0;
+    cells.length = 7 + (sel + 1) * 7; cells.splice(7, sel * 7);
+  }
+  const ch = `<button type="button" class="cal-ch" data-action="cal-corto" aria-expanded="${!corto}" aria-label="${corto ? 'Expandir' : 'Contraer'} el calendario"></button><i class="cal-grab" aria-hidden="true"></i><svg class="cal-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>`;
   return `<div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pt cal">
-      <div class="cal-grid">${cells.join('')}</div>${pliegue}
+      <div class="cal-grid${corto ? ' corto' : ''}">${ch}${cells.join('')}</div>${pliegue}
     </div>`;
 }
 
@@ -881,9 +889,10 @@ function renderProvision() {
   $('#kpi-dash').innerHTML = inicioMosaicosHTML(); $('#kpi-dash').hidden = false;
   $('#list-caption').textContent = 'General'; $('#list-count').textContent = '';
   const base = monthItems(); calEscala(base);
-  const cal = calendarioHTML({ base, items: base }, calPie()).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
+  const cal = calendarioHTML({ base, items: base }, calPie(), state.provCorto).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
   const abrir = state.calDia && state.calDia.slice(0, 7) === pv.mesKey(state.month.year, state.month.month) ? +state.calDia.slice(8) : 0;
   $('#list').innerHTML = cal + provSeccionHTML(abrir);
+  uiGuardar();
 }
 /* Repinta la pantalla que muestra la tabla de días. */
 const repintarProv = () => (state.view === 'calendario' ? renderCalendario() : renderProvision());
@@ -985,6 +994,7 @@ function render() {
     $('#month-text').textContent = 'Análisis';
     renderAnalisis();
   }
+  uiGuardar();
 }
 
 /* =========================================================
@@ -2323,9 +2333,7 @@ function setView(v) {
   state.view = v;
   lsSet(KEYS.view, v);
   state.filter = [];
-  state.provF = ['pagado', 'porvencer', 'ya'];
   state.provPer = '';
-  state.calDia = '';
   state.search = '';
   $('#search').value = '';
   $('#search-bar').hidden = true;
@@ -2398,6 +2406,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'view': if (t.dataset.view !== state.view) setView(t.dataset.view); break;
+    case 'cal-corto': state.provCorto = !state.provCorto; render(); break;
     case 'pr-tab': state.provTab = t.dataset.tab === 'inicio' ? 'inicio' : 'general'; lsSet('finanzas_tabla', state.provTab); render(); break;
     case 'pr-toggle': case 'pr-mk': case 'pr-mk-si': case 'pr-det': provAccion(a, t); break;
     case 'add': openRapido(); break;
@@ -2649,8 +2658,29 @@ setTimeout(revisarInvitaciones, 1500);
 refrescarPersonas();
 if (errLogin) toast('No se pudo iniciar sesión: ' + errLogin);
 $('#app-ver').textContent = `Finanzas ${APP_VERSION}`;
+/* Todo lo que se deja en pantalla se guarda y se recupera al recargar: mes, mosaicos encendidos, formato de la tabla, calendario contraído, días abiertos, día elegido y posición del scroll. */
+const KEY_UI = 'finanzas_ui', KEY_SCROLL = 'finanzas_scroll';
+function uiGuardar() {
+  lsSet(KEY_UI, JSON.stringify({ month: state.month, provF: state.provF, provTab: state.provTab, provCorto: state.provCorto, abiertos: [...provAbierto], mes: provIniciado, calDia: state.calDia, conceptosTodos: !!state.conceptosTodos }));
+}
+(function uiRestaurar() {
+  let u; try { u = JSON.parse(lsGet(KEY_UI)); } catch (e) { u = null; }
+  if (!u || typeof u !== 'object') return;
+  if (u.month && Number.isInteger(u.month.year) && Number.isInteger(u.month.month) && u.month.month >= 0 && u.month.month < 12) state.month = { year: u.month.year, month: u.month.month };
+  if (Array.isArray(u.provF)) state.provF = u.provF.filter(x => ['pagado', 'porvencer', 'ya'].includes(x));
+  if (u.provTab === 'inicio' || u.provTab === 'general') state.provTab = u.provTab;
+  state.provCorto = !!u.provCorto; state.conceptosTodos = !!u.conceptosTodos;
+  if (typeof u.calDia === 'string') state.calDia = u.calDia;
+  if (Array.isArray(u.abiertos) && typeof u.mes === 'string') { provIniciado = u.mes; u.abiertos.filter(x => /^d:\d+$/.test(x)).forEach(x => provAbierto.add(x)); }
+})();
 await absorberPlanes();
 render();
+(function restaurarScroll() {
+  let sc; try { sc = JSON.parse(lsGet(KEY_SCROLL)); } catch (e) { sc = null; }
+  const y = sc && sc.v === state.view ? Number(sc.y) || 0 : 0;
+  if (y > 0) { requestAnimationFrame(() => window.scrollTo(0, y)); setTimeout(() => window.scrollTo(0, y), 250); }
+  let t; addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => lsSet(KEY_SCROLL, JSON.stringify({ v: state.view, y: Math.round(window.scrollY) })), 150); }, { passive: true });
+})();
 if (!dbOk) toast('No se pudo abrir el almacenamiento de este dispositivo');
 
 /* Enlaces desde Inicio y el buscador: finanzas/#gasto-ID (o #meta-ID, de los planes viejos) abren ese pago. */
