@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v255';
+const APP_VERSION = 'v256';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -780,7 +780,7 @@ function provDia(k, dia) {
 function provConceptosHTML(k, dia, cs) {
   if (!cs.length) return '';
   const hoyISO = toISO(HOY);
-  return `<div class="pr-th"><span></span><span>VENCE</span><span>CONCEPTO</span><span>MONTO</span></div>` + cs.map(({ m, parte }) => {
+  return cs.map(({ m, parte }) => {
     const on = pv.marcada(prov, k, dia, m.id), v = toISO(m.date) < hoyISO;
     return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button><span class="pr-mo">${fmtMoney(parte)}</span></div>`;
   }).join('');
