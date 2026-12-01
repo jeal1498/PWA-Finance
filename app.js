@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v273';
+const APP_VERSION = 'v274';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -797,20 +797,34 @@ function calcularPlan() {
   }
   return plan;
 }
-/* Cifras de un día: total a apartar, lo ya marcado y si todo está marcado. */
+/* Pagos realizados (v274): cada abono ya registrado sale en el día en que se pagó (o en la fecha del pago si no tiene), como fila atenuada y marcada; los abonos que
+   vienen de la palomita de Provisión no se repiten porque ya salen como fila marcada del plan. Se ven con el mosaico Pagado encendido. */
+let provPagados = [];
+function calcularPagados() {
+  const { year, month } = state.month, k = pv.mesKey(year, month), por = Array.from({ length: nDiasMes() + 1 }, () => []);
+  const marcadas = new Set(pv.marcasDe(prov, k).map(x => x.t));
+  monthItems().forEach(m => (m.pagos || []).forEach(q => {
+    const f = q.fecha || m.fecha;
+    if (!(q.monto > 0) || marcadas.has(q.t) || f.slice(0, 7) !== k) return;
+    por[+f.slice(8)].push({ m, parte: r2(q.monto), pagado: true });
+  }));
+  return por;
+}
+/* Cifras de un día: total (a apartar + ya pagado), lo ya marcado o pagado y si todo está hecho. */
 function provDia(k, dia) {
   /* Los mosaicos filtran los conceptos de cada día. */
-  const F = state.provF, cs = (provPlan[dia] || []).filter(c => F.some(f => pasaMosaico(c.m, f))), mk = c => !!provMarca(k, dia, c.m.id);
+  const F = state.provF, plan = (provPlan[dia] || []).filter(c => F.some(f => pasaMosaico(c.m, f)));
+  const cs = [...plan, ...(F.includes('pagado') ? provPagados[dia] || [] : [])], mk = c => !!c.pagado || !!provMarca(k, dia, c.m.id);
   const tot = r2(cs.reduce((t, c) => t + c.parte, 0)), hecho = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
   return { cs, tot, hecho, todos: cs.length > 0 && cs.every(mk) };
 }
 function provConceptosHTML(k, dia, cs) {
   if (!cs.length) return '';
   const hoyISO = toISO(HOY);
-  return cs.map(({ m, parte }) => {
-    const on = !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO;
+  return cs.map(({ m, parte, pagado }) => {
+    const on = !!pagado || !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO && !pagado;
     const monto = on ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<input class="pr-mi" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}">`;
-    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}</div>`;
+    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk"${pagado ? ' disabled' : ''} data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}</div>`;
   }).join('');
 }
 function provDiaHTML(dia, k, hoyDia) {
@@ -827,7 +841,7 @@ function provTablaHTML(abrir) {
   const hoyDia = year === HOY.getFullYear() && month === HOY.getMonth() ? HOY.getDate() : 0;
   if (provIniciado !== k) { provIniciado = k; provAbierto.clear(); if (hoyDia) provAbierto.add('d:' + hoyDia); }
   if (abrir) provAbierto.add('d:' + abrir);
-  provPlan = calcularPlan();
+  provPlan = calcularPlan(); provPagados = calcularPagados();
   const dias = [];
   const todos = ['pagado', 'porvencer', 'ya'].every(x => state.provF.includes(x));
   for (let d = 1; d <= n; d++) if (todos || provDia(k, d).cs.length) dias.push(provDiaHTML(d, k, hoyDia));
