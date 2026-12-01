@@ -17,16 +17,6 @@ export function cargar() {
 export function guardar(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
 export const mesKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
 
-/* Reparto de un pago pendiente entre sus días de apartado: partes enteras hacia arriba, la última lleva lo que falte. */
-export function repartir(pendiente, dias) {
-  let acc = 0;
-  return dias.map((d, i) => {
-    const s = i === dias.length - 1 ? r2(pendiente - acc) : Math.min(r2(pendiente - acc), Math.ceil(pendiente / dias.length));
-    acc = r2(acc + s);
-    return { dia: d, parte: Math.max(0, s) };
-  });
-}
-
 /* Marcas de los conceptos: «<día>|<id del pago>». */
 export const marcada = (d, k, dia, id) => !!(d.marcas[k] && d.marcas[k][dia + '|' + id]);
 export function marcar(d, k, dia, id, on) {
