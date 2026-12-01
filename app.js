@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v276';
+const APP_VERSION = 'v275';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -832,7 +832,7 @@ function provConceptosHTML(k, dia, cs) {
     const on = !!pagado || !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO && !pagado;
     const pasado = state.month.year * 12 + state.month.month < HOY.getFullYear() * 12 + HOY.getMonth();
     const monto = on || pasado ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<input class="pr-mi" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}">`;
-    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}</div>`;
+    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk"${pagado ? ' disabled' : ''} data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}</div>`;
   }).join('');
 }
 function provDiaHTML(dia, k, hoyDia) {
@@ -867,10 +867,32 @@ function renderProvision() {
 }
 /* Repinta la pantalla que muestra la tabla de días. */
 const repintarProv = () => (state.view === 'calendario' ? renderCalendario() : renderProvision());
+/* Marcar = abonar al pago lo que se apartó (se ve en la tabla de Inicio); desmarcar = quitar ese abono. */
+async function provMarcar(dia, id, monto) {
+  const k = pv.mesKey(state.month.year, state.month.month), m = movimientos.find(x => x.id === id);
+  if (!m) return;
+  const x = provMarca(k, dia, id);
+  if (x) {
+    const i = (m.pagos || []).findIndex(q => q.t === x.t);
+    if (i >= 0) { const [q] = m.pagos.splice(i, 1); if (q.t) sync.marcarBorrado(`p:${q.t}`); syncAbo(m); }
+    pv.ponerMarca(prov, k, dia, id, null);
+  } else {
+    const falta = r2(m.imp - m.abo), abono = r2(Math.min(monto, falta));
+    if (!(abono > 0)) { toast('Este pago ya está liquidado'); return; }
+    const t = Date.now();
+    (m.pagos = m.pagos || []).push({ fecha: toISO(HOY), monto: abono, quien: quienDef(), t });
+    syncAbo(m);
+    pv.ponerMarca(prov, k, dia, id, { t, monto: abono });
+  }
+  provGuardar();
+  if (!(await persist(m))) toast('No se pudo guardar en este dispositivo');
+  render();
+}
 function provAccion(a, t) {
   const ref = t.dataset.ref, k = pv.mesKey(state.month.year, state.month.month);
   switch (a) {
     case 'pr-toggle': provAbierto.has(ref) ? provAbierto.delete(ref) : provAbierto.add(ref); repintarProv(); return;
+    case 'pr-mk': provMarcar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
     case 'pr-det': openDetail(t.dataset.id); return;
   }
   provGuardar(); repintarProv();
@@ -2345,7 +2367,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'view': if (t.dataset.view !== state.view) setView(t.dataset.view); break;
-    case 'pr-toggle': case 'pr-det': provAccion(a, t); break;
+    case 'pr-toggle': case 'pr-mk': case 'pr-det': provAccion(a, t); break;
     case 'add': openRapido(); break;
     case 'r-cat': { const c = sheet.ctx; c.cat = t.dataset.cat; c.catElegida = true; pintarRapido(); break; }
     case 'r-catpanel': sheet.ctx.panel = !sheet.ctx.panel; pintarRapido(); break;
