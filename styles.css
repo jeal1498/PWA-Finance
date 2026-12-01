@@ -1418,3 +1418,54 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 
 /* Ajustes (v232): tres mosaicos en Imágenes (Mes imagen, Mes PDF, Fondo). */
 .aj-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Provisión (v249): barra de 6 columnas y sobres por día. */
+.bottom-nav-inner { grid-template-columns: 1fr 1fr 1fr 70px 1fr 1fr; }
+.nav-btn { font-size: 11px; gap: 2px; min-width: 0; letter-spacing: -.01em; }
+.pr-top { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); align-items: center; height: 54px; margin-top: 8px; background: var(--surface); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line-2); text-align: center; }
+.pr-top label, .pr-top > div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.pr-div { height: 26px; background: var(--line); }
+.pr-top b { font-family: var(--font-title); font-weight: 800; font-size: 17px; letter-spacing: -.03em; }
+.pr-top b small { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.pr-meta { display: flex; align-items: center; gap: 2px; font-family: var(--font-title); font-weight: 800; font-size: 19px; }
+.pr-meta i { font-style: normal; color: var(--muted); }
+.pr-meta input { width: 5.5ch; height: 26px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+.pr-sec { display: flex; justify-content: space-between; align-items: center; margin: 16px 4px 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+.pr-sec small { font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.pr-mas { height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--field-line); background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.pr-card { margin-bottom: 8px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.pr-card.open.cuadra { box-shadow: inset 0 0 0 1.5px rgb(var(--ok-rgb) / .45); }
+.pr-head { width: 100%; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+.pr-head b { font-size: 16px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-head em { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 4px 9px; border-radius: 8px; background: var(--tile-2); color: var(--muted); }
+.pr-head em.hoy { background: var(--ink); color: var(--on-ink); }
+.pr-head strong { margin-left: auto; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pr-card.hecho .pr-head strong { color: var(--ok); }
+.pr-chev { display: grid; place-items: center; color: var(--muted); transition: transform .2s; transform: rotate(180deg); }
+.pr-card.open .pr-chev { transform: none; }
+.pr-body { padding: 4px 12px 12px; border-top: 1px solid var(--line); }
+.pr-row { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.pr-ck { flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid var(--field-line); background: none; display: grid; place-items: center; }
+.pr-ck[aria-checked="true"] { background: var(--ok); border-color: var(--ok); }
+.pr-ck[aria-checked="true"]::after { content: ''; width: 6px; height: 11px; margin-top: -2px; border: solid var(--bg); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.pr-t { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; }
+.pr-row:has(.pr-ck[aria-checked="true"]) .pr-t { color: var(--muted); text-decoration: line-through; }
+.pr-m { flex: none; display: flex; align-items: center; gap: 4px; width: 92px; height: 34px; margin: 0; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--tile-2); color: var(--muted); font-size: 14px; font-weight: 600; }
+.pr-m input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
+.pr-x .ic { width: 18px; height: 18px; }
+.pr-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.pr-btn { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--tile-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; }
+.pr-btn.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.pr-cuadre { margin-left: auto; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.pr-cuadra { color: var(--ok); } .pr-falta { color: var(--warn); } .pr-sobra { color: var(--danger-text); }
+.pr-link { margin-top: 8px; padding: 6px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; }
+.pr-link.peligro { color: var(--danger-text); }
+.pr-bar2 { display: flex; justify-content: space-between; }
+.pr-vacio { margin: 10px 4px; font-size: 14px; color: var(--muted); }
+.pr-nombre { padding: 0 12px 2px; border-top: 1px solid var(--line); }
+.pr-nombre input { width: 100%; height: 38px; margin-top: 8px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--tile-2); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; }
+.pr-nombre + .pr-body { border-top: 0; }
+.pr-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+.pr-dias button { height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--tile-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; }
+.pr-dias button.hoy { border-color: var(--ink); }

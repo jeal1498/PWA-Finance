@@ -106,6 +106,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v248:** en la imagen del mes el texto de las filas estaba ~1 px más arriba del centro (métricas de la fuente + altura fraccionaria): ahora la altura de fila `--rh` es entera y el texto de las filas baja medio píxel con `translateY(.5px)` para quedar centrado.
 
+**v249: pestaña Provisión** (`renderProvision()` en `app.js`, lógica pura en `provision.js`; barra inferior Inicio | Calendario | Provisión | (+) | Análisis | Ajustes, etiquetas de 11 px): meta por día editable por mes (por defecto $1,620), tarjeta por cada día del mes que se abre en una sublista de **sobres** (casilla, etiqueta, monto, quitar; «Marcar todos», «+ Sobre» y cuadre «Cuadra / Faltan / Sobran»; «Copiar estos sobres a todos los días» fija la plantilla) y bloque **Provisional** (grupos con sus sobres; «Mover a un día del mes» los pasa al día elegido). Se guarda en `localStorage` (`finanzas_provision`, solo este teléfono, no se sincroniza; se vacía al cambiar de cuenta).
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
