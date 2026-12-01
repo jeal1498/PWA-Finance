@@ -1,16 +1,12 @@
-/* Provisión: apartado diario por concepto (lo calcula la app a partir de los pagos pendientes), sobres extra por día.
-  . Lógica pura, sin DOM. Se guarda en localStorage de este teléfono (`finanzas_provision`):
-   solo las marcas de «ya aparté», los sobres extra y los provisionales; no lleva datos personales por defecto. */
+/* Provisión: el apartado diario por concepto lo calcula la app (`calcularPlan()`); aquí solo se guardan las marcas de «ya aparté»
+   en localStorage de este teléfono (`finanzas_provision`). Lógica pura, sin DOM; sin datos personales. */
 const KEY = 'finanzas_provision';
-const r2 = n => Math.round(n * 100) / 100;
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-export const montoDe = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? r2(n) : 0; };
 
-const vacio = () => ({ meses: {}, marcas: {} });
+const vacio = () => ({ marcas: {} });
 export function cargar() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && typeof d === 'object') return { ...vacio(), ...d, meses: d.meses || {}, marcas: d.marcas || {} };
+    if (d && typeof d === 'object') return { marcas: d.marcas || {} };
   } catch (e) { /* sin almacenamiento o dato dañado */ }
   return vacio();
 }
@@ -23,14 +19,3 @@ export function marcar(d, k, dia, id, on) {
   const m = (d.marcas[k] ||= {}), key = dia + '|' + id;
   if (on) m[key] = 1; else delete m[key];
 }
-
-/* Sobres extra de un día (los que se agregan a mano). */
-export const sobre = (t = '', m = 0) => ({ id: uid(), t, m: r2(m), ok: false });
-export const sobresDe = (d, k, dia) => (d.meses[k] && d.meses[k].dias && d.meses[k].dias[dia]) || [];
-export function lista(d, k, dia) {
-  const mes = (d.meses[k] ||= { dias: {} });
-  mes.dias ||= {};
-  return (mes.dias[dia] ||= []);
-}
-export const total = l => r2(l.reduce((t, s) => t + (s.m || 0), 0));
-export const marcado = l => r2(l.filter(s => s.ok).reduce((t, s) => t + (s.m || 0), 0));
