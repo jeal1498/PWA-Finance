@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v288';
+const APP_VERSION = 'v289';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -641,7 +641,7 @@ function calendarioHTML(b, pliegue = '', corto = false) {
     const sel = y === HOY.getFullYear() && mo === HOY.getMonth() ? Math.floor((offset + HOY.getDate() - 1) / 7) : 0;
     cells.length = 7 + (sel + 1) * 7; cells.splice(7, sel * 7);
   }
-  const ch = `<button type="button" class="cal-ch" data-action="cal-corto" aria-expanded="${!corto}" aria-label="${corto ? 'Expandir' : 'Contraer'} el calendario"></button><i class="cal-grab" aria-hidden="true"></i><svg class="cal-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>`;
+  const ch = `<button type="button" class="cal-ch" data-action="cal-corto" aria-expanded="${!corto}" aria-label="${corto ? 'Expandir' : 'Contraer'} el calendario"></button>`;
   return `<div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pt cal">
       <div class="cal-grid${corto ? ' corto' : ''}">${ch}${cells.join('')}</div>${pliegue}
