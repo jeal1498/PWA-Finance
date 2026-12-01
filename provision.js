@@ -3,7 +3,7 @@
    Lógica pura, sin DOM; sin datos personales. */
 const KEY = 'finanzas_provision';
 const r2 = n => Math.round(n * 100) / 100;
-export const montoDe = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? r2(n) : 0; };
+export const montoDe = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.ceil(r2(n)) : 0; };
 
 const vacio = () => ({ marcas: {}, montos: {} });
 export function cargar() {

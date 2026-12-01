@@ -45,7 +45,7 @@ export function parseAmount(v, decimalComma = false) {
   else if (/^-?\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.'); // «12,50» = 12.50 (con 3 dígitos, «1,200», la coma es de miles)
   else s = s.replace(/,/g, '');
   if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
-  const n = parseFloat(s);
+  const n = Math.ceil(Math.round(parseFloat(s) * 100) / 100); // sin centavos: se redondea hacia arriba al peso
   return neg ? -n : n;
 }
 
