@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v261';
+const APP_VERSION = 'v262';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -619,7 +619,7 @@ function calendarioHTML(b, pliegue = '') {
   if (!state.calDia.startsWith(pre)) state.calDia = '';
   /* La semana empieza en domingo; la última columna suma lo que vence en esa semana (incluye días de los meses vecinos). */
   const offset = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate();
-  const cells = [...CAL_DIAS, 'Total'].map(d => `<span class="cal-wd" aria-hidden="true">${d}</span>`);
+  const cells = CAL_DIAS.map(d => `<span class="cal-wd" aria-hidden="true">${d}</span>`);
   const diasAnt = new Date(y, mo, 0).getDate(), porFecha = new Map();
   movimientos.map(procesar).forEach(m => (porFecha.get(m.fecha) || porFecha.set(m.fecha, []).get(m.fecha)).push(m));
   const semV = ini => Array.from({ length: 7 }, (_, i) => montoDia(porFecha.get(toISO(new Date(y, mo, ini + i))) || [])).reduce((t, x) => t + x, 0);
@@ -629,11 +629,10 @@ function calendarioHTML(b, pliegue = '') {
     if (d < 1) cells.push(`<span class="cal-f" aria-hidden="true">${diasAnt + d}</span>`);
     else if (d > n) cells.push(`<span class="cal-f" aria-hidden="true">${d - n}</span>`);
     else { const iso = `${pre}-${String(d).padStart(2, '0')}`; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo)); }
-    if (i % 7 === 6) cells.push(totalSem(i - 5 - offset));
   }
   return `<div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pt cal">
-      <div class="cal-grid">${cells.join('')}</div>${calResumen(b)}${pliegue}
+      <div class="cal-grid">${cells.join('')}</div>${pliegue}
     </div>`;
 }
 
@@ -733,7 +732,6 @@ function renderCalendario() {
       tot += montoDia(lista);
       cells.push(celdaDia(iso, lista, hoy, f.getDate(), f.getMonth(), `<small class="cal-wd" aria-hidden="true">${CAL_DIAS[i]}</small>`));
     }
-    cells.push(calTotal(tot, '<small class="cal-wd" aria-hidden="true">Total</small>'));
     const rango = lun.getMonth() === dom.getMonth() ? `${lun.getDate()} – ${dom.getDate()} ${MESES_CORTO[dom.getMonth()]}` : `${lun.getDate()} ${MESES_CORTO[lun.getMonth()]} – ${dom.getDate()} ${MESES_CORTO[dom.getMonth()]}`;
     cal = `<div class="pv-head"><button type="button" class="cal-arr" data-action="prov-sem" data-d="-1" aria-label="Semana anterior">‹</button><span class="pt-mes">${state.provOff === 0 ? 'Esta semana · ' : ''}${rango}</span><button type="button" class="cal-arr" data-action="prov-sem" data-d="1" aria-label="Semana siguiente">›</button></div><div class="pt cal"><div class="cal-grid wk">${cells.join('')}</div>${calPie()}</div>`;
   }
