@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v259';
+const APP_VERSION = 'v260';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -731,11 +731,9 @@ function renderCalendario() {
     const rango = lun.getMonth() === dom.getMonth() ? `${lun.getDate()} – ${dom.getDate()} ${MESES_CORTO[dom.getMonth()]}` : `${lun.getDate()} ${MESES_CORTO[lun.getMonth()]} – ${dom.getDate()} ${MESES_CORTO[dom.getMonth()]}`;
     cal = `<div class="pv-head"><button type="button" class="cal-arr" data-action="prov-sem" data-d="-1" aria-label="Semana anterior">‹</button><span class="pt-mes">${state.provOff === 0 ? 'Esta semana · ' : ''}${rango}</span><button type="button" class="cal-arr" data-action="prov-sem" data-d="1" aria-label="Semana siguiente">›</button></div><div class="pt cal"><div class="cal-grid wk">${cells.join('')}</div>${calPie()}</div>`;
   }
-  if (state.calDia) { $('#list').innerHTML = cal + diaHTML(b); return; }
-  const items = state.provMes ? base : base.filter(m => toISO(m.date) >= toISO(lunes) && toISO(m.date) <= toISO(domingo));
-  const titulo = state.provMes ? 'Todo el mes' : state.provOff === 0 ? 'Esta semana' : `Semana del ${lunes.getDate()} ${MESES_CORTO[lunes.getMonth()]}`;
-  if (items.length) { $('#list').innerHTML = cal + (state.provMes ? '' : resumenCal(titulo, items, false)) + pagosTable({ base, items }, false); return; }
-  $('#list').innerHTML = cal + `<div class="empty"><strong>${state.provMes ? 'Sin pagos' : 'Sin pagos esta semana'}</strong>${state.provMes ? '' : 'Despliega el mes para ver todos.'}</div>`;
+  /* Debajo del calendario va la tabla de días (Provisión); tocar un día del calendario lo despliega. */
+  const abrir = state.calDia && state.calDia.slice(0, 7) === pv.mesKey(state.month.year, state.month.month) ? +state.calDia.slice(8) : 0;
+  $('#list').innerHTML = cal + provTablaHTML(abrir);
 }
 
 /* =========================================================
@@ -819,20 +817,30 @@ function provCifras(k) {
   return { objetivo, hecho };
 }
 const provTopHTML = (k, hoyDia) => { const { objetivo, hecho } = provCifras(k); return `<div class="pr-top"><div><span class="pv-l">${hoyDia ? 'HOY APARTAR' : 'A APARTAR'}</span><b id="pr-hoy">${fmtMoney(hoyDia ? provDia(k, hoyDia).tot : objetivo)}</b></div><i class="pr-div" aria-hidden="true"></i><div><span class="pv-l">APARTADO</span><b id="pr-hecho">${fmtMoney(hecho)} <small>de ${fmtMoney(objetivo)}</small></b></div></div>`; };
-function renderProvision() {
+/* Tabla de días del mes (la usan Provisión y Calendario). `abrir` = día que se despliega, p. ej. el que se toca en el calendario. */
+function provTablaHTML(abrir) {
   const { year, month } = state.month, k = pv.mesKey(year, month), n = nDiasMes();
   const hoyDia = year === HOY.getFullYear() && month === HOY.getMonth() ? HOY.getDate() : 0;
   if (provIniciado !== k) { provIniciado = k; provAbierto.clear(); if (hoyDia) provAbierto.add('d:' + hoyDia); }
+  if (abrir) provAbierto.add('d:' + abrir);
   provPlan = calcularPlan();
-  $('#kpi-dash').hidden = true;
-  $('#list-caption').textContent = 'Provisión'; $('#list-count').textContent = '';
   const dias = [];
   for (let d = 1; d <= n; d++) dias.push(provDiaHTML(d, k, hoyDia));
+  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>DÍA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
+}
+function renderProvision() {
+  const { year, month } = state.month, k = pv.mesKey(year, month);
+  const hoyDia = year === HOY.getFullYear() && month === HOY.getMonth() ? HOY.getDate() : 0;
+  $('#kpi-dash').hidden = true;
+  $('#list-caption').textContent = 'Provisión'; $('#list-count').textContent = '';
+  const tabla = provTablaHTML();
   $('#list').innerHTML = `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     ${provTopHTML(k, hoyDia)}
-    <div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>DÍA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
+    ${tabla}`;
 }
+/* Repinta la pantalla que muestra la tabla de días. */
+const repintarProv = () => (state.view === 'calendario' ? renderCalendario() : renderProvision());
 /* Marcar = abonar al pago lo que se apartó (se ve en la tabla de Inicio); desmarcar = quitar ese abono. */
 async function provMarcar(dia, id, monto) {
   const k = pv.mesKey(state.month.year, state.month.month), m = movimientos.find(x => x.id === id);
@@ -857,11 +865,11 @@ async function provMarcar(dia, id, monto) {
 function provAccion(a, t) {
   const ref = t.dataset.ref, k = pv.mesKey(state.month.year, state.month.month);
   switch (a) {
-    case 'pr-toggle': provAbierto.has(ref) ? provAbierto.delete(ref) : provAbierto.add(ref); renderProvision(); return;
+    case 'pr-toggle': provAbierto.has(ref) ? provAbierto.delete(ref) : provAbierto.add(ref); repintarProv(); return;
     case 'pr-mk': provMarcar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
     case 'pr-det': openDetail(t.dataset.id); return;
   }
-  provGuardar(); renderProvision();
+  provGuardar(); repintarProv();
 }
 
 document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('pr-mi')) e.target.value = e.target.value.replace(/[^\d.,]/g, ''); });
@@ -869,7 +877,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (!t.classList || !t.classList.contains('pr-mi')) return;
   pv.ponerMonto(prov, pv.mesKey(state.month.year, state.month.month), +t.dataset.dia, t.dataset.id, t.value);
-  provGuardar(); renderProvision();
+  provGuardar(); repintarProv();
 });
 
 function renderList(groups, caption, countText, emptyKind, baseEmpty) {
@@ -2365,7 +2373,7 @@ document.addEventListener('click', async e => {
     case 'cal-modo': state.provMes = t.dataset.m === 'mes'; state.calDia = ''; render(); break;
     case 'cal-hoy': state.month = { year: HOY.getFullYear(), month: HOY.getMonth() }; state.provOff = 0; state.calDia = toISO(HOY); render(); break;
     case 'prov-sem': state.provOff += Number(t.dataset.d); state.calDia = ''; render(); break;
-    case 'cal-dia': state.calDia = state.calDia === t.dataset.dia ? '' : t.dataset.dia; render(); break;
+    case 'cal-dia': { state.calDia = state.calDia === t.dataset.dia ? '' : t.dataset.dia; render(); const c = state.calDia && $(`.pr-card[data-ref="d:${+state.calDia.slice(8)}"]`); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; }
     case 'shift-month': shiftMonth(Number(t.dataset.d)); break;
     case 'toggle-group': {
       const sec = t.closest('.group');
