@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v274';
+const APP_VERSION = 'v275';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -767,7 +767,14 @@ function provMarca(k, dia, id) {
 function calcularPlan() {
   const { year, month } = state.month, n = nDiasMes(), k = pv.mesKey(year, month), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
   const plan = Array.from({ length: n + 1 }, () => []);
-  if (vis < cur) return plan;
+  if (vis < cur) {
+    /* Mes pasado: no hay reparto; cada pago con saldo sale en su día de vencimiento (completo, sin editar) y lo marcado sale como marcado. */
+    metasInicio().base.forEach(m => {
+      const dia = +m.fecha.slice(8), mk = provMarca(k, dia, m.id);
+      if (mk) plan[dia].push({ m, parte: mk.monto }); else if (m.pendiente > 0) plan[dia].push({ m, parte: m.pendiente });
+    });
+    return plan;
+  }
   const ini = vis === cur ? HOY.getDate() : 1, iniOff = Math.max(0, daysFromToday(new Date(year, month, 1)));
   /* Lo marcado de hoy en adelante ya se abonó al pago; se suma de nuevo para que el plan no cambie al marcar. */
   const marcas = new Map();
@@ -823,7 +830,8 @@ function provConceptosHTML(k, dia, cs) {
   const hoyISO = toISO(HOY);
   return cs.map(({ m, parte, pagado }) => {
     const on = !!pagado || !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO && !pagado;
-    const monto = on ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<input class="pr-mi" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}">`;
+    const pasado = state.month.year * 12 + state.month.month < HOY.getFullYear() * 12 + HOY.getMonth();
+    const monto = on || pasado ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<input class="pr-mi" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}">`;
     return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk"${pagado ? ' disabled' : ''} data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}</div>`;
   }).join('');
 }
