@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v279';
+const APP_VERSION = 'v280';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -328,6 +328,8 @@ const state = {
   calDia: '',
   provMes: true,
   provF: ['pagado', 'porvencer', 'ya'],
+  /* Formato de la tabla bajo el calendario: 'inicio' (pagos con su estatus) o 'general' (días con sus conceptos). */
+  provTab: lsGet('finanzas_tabla') === 'inicio' ? 'inicio' : 'general',
   provPer: '',
   provPrev: true,
   provYaVacio: false,
@@ -839,11 +841,10 @@ function provConceptosHTML(k, dia, cs) {
 }
 function provDiaHTML(dia, k, hoyDia) {
   const { cs, tot, todos } = provDia(k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), f = new Date(state.month.year, state.month.month, dia);
-  const monto = tot ? fmtMoney(tot) : f.getDay() === 0 ? 'Libre' : '—';
-  const n = cs.length, sub = n ? plural(n, 'pago', 'pagos') : '';
-  const cuerpo = open ? `<div class="pr-body">${provConceptosHTML(k, dia, cs)}${n ? '' : `<p class="pr-vacio">${f.getDay() === 0 ? 'Domingo libre: no se aparta.' : 'Nada que apartar este día.'}</p>`}</div>` : '';
+  const n = cs.length, txt = n ? plural(n, 'pago', 'pagos') : f.getDay() === 0 ? 'Libre' : '—';
+  const cuerpo = open ? `<div class="pr-body">${provConceptosHTML(k, dia, cs)}</div>` : '';
   return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}${dia === hoyDia ? ' hoy' : ''}" data-ref="${ref}">
-    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><b class="pr-n">${dia}</b><span class="pr-dd">${DIAS[f.getDay()][0].toUpperCase() + DIAS[f.getDay()].slice(1)}</span><span class="pr-sub">${sub}</span><strong class="${tot ? '' : 'libre'}">${monto}</strong><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
+    <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><span class="pr-f"><b>${dia}</b><small>${DIAS[f.getDay()].slice(0, 3)}</small></span><span class="pr-cn"><b${n ? '' : ' class="mut"'}>${txt}</b><span class="pr-chev">${CHEV}</span></span><span class="pr-mo">${tot ? fmtMoney(tot) : ''}</span></button>${cuerpo}</div>`;
 }
 /* Tabla de días del mes (la usan Provisión y Calendario). `abrir` = día que se despliega, p. ej. el que se toca en el calendario. */
 function provTablaHTML(abrir) {
@@ -856,7 +857,24 @@ function provTablaHTML(abrir) {
   const todos = ['pagado', 'porvencer', 'ya'].every(x => state.provF.includes(x));
   for (let d = 1; d <= n; d++) if (todos || provDia(k, d).cs.length) dias.push(provDiaHTML(d, k, hoyDia));
   if (!dias.length) return `<div class="empty"><strong>Sin pagos</strong>Enciende algún mosaico.</div>`;
-  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>DÍA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
+  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
+}
+/* Tabla en formato Inicio: un pago por fila con su estatus (−11 d atrasado, en 14 d por vencer); los mosaicos encendidos filtran. */
+function provInicioHTML() {
+  const F = state.provF, { base } = metasInicio();
+  const items = base.filter(m => F.some(f => pasaMosaico(m, f))).sort((a, b) => a.date - b.date || String(a.id).localeCompare(String(b.id)));
+  if (!items.length) return `<div class="empty"><strong>Sin pagos</strong>${base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
+  const filas = items.map(m => {
+    const ok = m.pendiente <= 0, d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
+    const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
+    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(ok ? m.imp : m.pendiente)}</span></button>`;
+  }).join('');
+  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>CONCEPTO</span><span>MONTO</span></div>${filas}<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · por pagar</span><b>${fmtMoney(sum(items, 'pendiente'))}</b></div></div>`;
+}
+/* Interruptor Inicio | General arriba de la tabla. */
+function provSeccionHTML(abrir) {
+  const b = (t, lab) => `<button type="button" data-action="pr-tab" data-tab="${t}" aria-pressed="${state.provTab === t}">${lab}</button>`;
+  return `<div class="pr-sw" role="group" aria-label="Formato de la tabla">${b('inicio', 'Inicio')}${b('general', 'General')}</div>` + (state.provTab === 'inicio' ? provInicioHTML() : provTablaHTML(abrir));
 }
 function renderProvision() {
   /* Arriba los mosaicos de Inicio, luego el calendario (sin su fila de mes) y la tabla de días. */
@@ -865,7 +883,7 @@ function renderProvision() {
   const base = monthItems(); calEscala(base);
   const cal = calendarioHTML({ base, items: base }, calPie()).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
   const abrir = state.calDia && state.calDia.slice(0, 7) === pv.mesKey(state.month.year, state.month.month) ? +state.calDia.slice(8) : 0;
-  $('#list').innerHTML = cal + provTablaHTML(abrir);
+  $('#list').innerHTML = cal + provSeccionHTML(abrir);
 }
 /* Repinta la pantalla que muestra la tabla de días. */
 const repintarProv = () => (state.view === 'calendario' ? renderCalendario() : renderProvision());
@@ -2369,6 +2387,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'view': if (t.dataset.view !== state.view) setView(t.dataset.view); break;
+    case 'pr-tab': state.provTab = t.dataset.tab === 'inicio' ? 'inicio' : 'general'; lsSet('finanzas_tabla', state.provTab); render(); break;
     case 'pr-toggle': case 'pr-mk': case 'pr-det': provAccion(a, t); break;
     case 'add': openRapido(); break;
     case 'r-cat': { const c = sheet.ctx; c.cat = t.dataset.cat; c.catElegida = true; pintarRapido(); break; }
