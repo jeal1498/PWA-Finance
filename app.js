@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v256';
+const APP_VERSION = 'v257';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -753,27 +753,46 @@ const nDiasMes = () => new Date(state.month.year, state.month.month + 1, 0).getD
    en «Apartado diario» (`metasInicio().dia`) y se asigna a los pagos pendientes por orden de fecha (lo atrasado primero); así cada pago queda cubierto
    a tiempo. `plan[d]` = [{m: pago, parte}]. */
 let provPlan = [];
+/* Marca válida de un concepto: existe y el abono que registró sigue en el pago (si se borró desde el detalle, deja de contar). */
+function provMarca(k, dia, id) {
+  const x = pv.marca(prov, k, dia, id), m = movimientos.find(y => y.id === id);
+  return x && m && (m.pagos || []).some(q => q.t === x.t) ? x : null;
+}
 function calcularPlan() {
-  const { year, month } = state.month, n = nDiasMes(), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
+  const { year, month } = state.month, n = nDiasMes(), k = pv.mesKey(year, month), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
   const plan = Array.from({ length: n + 1 }, () => []);
   if (vis < cur) return plan;
-  const ini = vis === cur ? HOY.getDate() : 1, { pendL, dia } = metasInicio();
-  const resto = pendL.slice().sort((a, b) => a.date - b.date || a.pendiente - b.pendiente).map(m => ({ m, falta: m.pendiente }));
-  for (let d = ini; d <= n && resto.some(x => x.falta > 0); d++) {
+  const ini = vis === cur ? HOY.getDate() : 1, iniOff = Math.max(0, daysFromToday(new Date(year, month, 1)));
+  /* Lo marcado de hoy en adelante ya se abonó al pago; se suma de nuevo para que el plan no cambie al marcar. */
+  const marcas = new Map();
+  pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
+  const items = metasInicio().base.map(m => ({ m, total: r2(m.pendiente + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
+  if (!items.length) return plan;
+  const dia = ritmoApartar(items.map(x => ({ off: Math.max(iniOff, daysFromToday(x.m.date)), monto: x.total })), iniOff, HOY).dia;
+  items.sort((a, b) => a.m.date - b.m.date || a.total - b.total);
+  items.forEach(x => { x.falta = x.total; });
+  for (let d = ini; d <= n; d++) {
     if (new Date(year, month, d).getDay() === 0) continue;
-    let cupo = dia;
-    for (const x of resto) {
+    let cupo = dia; const hechos = new Set();
+    /* Primero lo fijo: lo ya marcado y lo que se cambió a mano. */
+    items.forEach(x => {
+      const mk = provMarca(k, d, x.m.id), man = pv.montoManual(prov, k, d, x.m.id);
+      const parte = mk ? mk.monto : man ? Math.min(man, x.falta) : 0;
+      if (parte > 0) { plan[d].push({ m: x.m, parte: r2(parte) }); x.falta = r2(x.falta - parte); cupo = Math.max(0, r2(cupo - parte)); hechos.add(x); }
+    });
+    for (const x of items) {
       if (cupo <= 0) break;
-      if (x.falta <= 0) continue;
+      if (hechos.has(x) || x.falta <= 0) continue;
       const parte = r2(Math.min(cupo, x.falta));
       plan[d].push({ m: x.m, parte }); x.falta = r2(x.falta - parte); cupo = r2(cupo - parte);
     }
+    plan[d].sort((a, b) => a.m.date - b.m.date || a.m.pendiente - b.m.pendiente);
   }
   return plan;
 }
 /* Cifras de un día: total a apartar, lo ya marcado y si todo está marcado. */
 function provDia(k, dia) {
-  const cs = provPlan[dia] || [], mk = c => pv.marcada(prov, k, dia, c.m.id);
+  const cs = provPlan[dia] || [], mk = c => !!provMarca(k, dia, c.m.id);
   const tot = r2(cs.reduce((t, c) => t + c.parte, 0)), hecho = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
   return { cs, tot, hecho, todos: cs.length > 0 && cs.every(mk) };
 }
@@ -781,8 +800,9 @@ function provConceptosHTML(k, dia, cs) {
   if (!cs.length) return '';
   const hoyISO = toISO(HOY);
   return cs.map(({ m, parte }) => {
-    const on = pv.marcada(prov, k, dia, m.id), v = toISO(m.date) < hoyISO;
-    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button><span class="pr-mo">${fmtMoney(parte)}</span></div>`;
+    const on = !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO;
+    const monto = on ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<input class="pr-mi" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}">`;
+    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}</div>`;
   }).join('');
 }
 function provDiaHTML(dia, k, hoyDia) {
@@ -813,15 +833,44 @@ function renderProvision() {
     ${provTopHTML(k, hoyDia)}
     <div class="pr-tabla"><div class="pr-dh"><span>DÍA</span><span>A APARTAR</span></div>${dias.join('')}</div>`;
 }
+/* Marcar = abonar al pago lo que se apartó (se ve en la tabla de Inicio); desmarcar = quitar ese abono. */
+async function provMarcar(dia, id, monto) {
+  const k = pv.mesKey(state.month.year, state.month.month), m = movimientos.find(x => x.id === id);
+  if (!m) return;
+  const x = provMarca(k, dia, id);
+  if (x) {
+    const i = (m.pagos || []).findIndex(q => q.t === x.t);
+    if (i >= 0) { const [q] = m.pagos.splice(i, 1); if (q.t) sync.marcarBorrado(`p:${q.t}`); syncAbo(m); }
+    pv.ponerMarca(prov, k, dia, id, null);
+  } else {
+    const falta = r2(m.imp - m.abo), abono = r2(Math.min(monto, falta));
+    if (!(abono > 0)) { toast('Este pago ya está liquidado'); return; }
+    const t = Date.now();
+    (m.pagos = m.pagos || []).push({ fecha: toISO(HOY), monto: abono, quien: quienDef(), t });
+    syncAbo(m);
+    pv.ponerMarca(prov, k, dia, id, { t, monto: abono });
+  }
+  provGuardar();
+  if (!(await persist(m))) toast('No se pudo guardar en este dispositivo');
+  render();
+}
 function provAccion(a, t) {
   const ref = t.dataset.ref, k = pv.mesKey(state.month.year, state.month.month);
   switch (a) {
     case 'pr-toggle': provAbierto.has(ref) ? provAbierto.delete(ref) : provAbierto.add(ref); renderProvision(); return;
-    case 'pr-mk': { const dia = +t.dataset.dia; pv.marcar(prov, k, dia, t.dataset.id, !pv.marcada(prov, k, dia, t.dataset.id)); break; }
+    case 'pr-mk': provMarcar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
     case 'pr-det': openDetail(t.dataset.id); return;
   }
   provGuardar(); renderProvision();
 }
+
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('pr-mi')) e.target.value = e.target.value.replace(/[^\d.,]/g, ''); });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('pr-mi')) return;
+  pv.ponerMonto(prov, pv.mesKey(state.month.year, state.month.month), +t.dataset.dia, t.dataset.id, t.value);
+  provGuardar(); renderProvision();
+});
 
 function renderList(groups, caption, countText, emptyKind, baseEmpty) {
   $('#list-caption').textContent = caption;
