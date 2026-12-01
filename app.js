@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v280';
+const APP_VERSION = 'v281';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -888,6 +888,16 @@ function renderProvision() {
 /* Repinta la pantalla que muestra la tabla de días. */
 const repintarProv = () => (state.view === 'calendario' ? renderCalendario() : renderProvision());
 /* Marcar = abonar al pago lo que se apartó (se ve en la tabla de Inicio); desmarcar = quitar ese abono. */
+/* La palomita pide confirmar antes de registrar (o quitar) el abono. */
+function provConfirmar(dia, id, monto) {
+  const k = pv.mesKey(state.month.year, state.month.month), m = movimientos.find(x => x.id === id);
+  if (!m) return;
+  const quita = !!provMarca(k, dia, id), x = quita ? provMarca(k, dia, id) : null, cant = quita ? x.monto : Math.min(monto, r2(m.imp - m.abo));
+  if (!quita && !(cant > 0)) { toast('Este pago ya está liquidado'); return; }
+  openSheet(quita ? 'Quitar abono' : 'Confirmar abono', `<p class="note">${quita ? 'Se quita el abono de' : 'Se registra un abono a'} <b>${esc(m.conc)}</b>.</p>
+    <p class="pr-conf">${fmtMoney(cant)}</p>
+    <div class="btn-row"><button type="button" class="btn btn-soft" data-action="close-sheet">Cancelar</button><button type="button" class="btn ${quita ? 'btn-danger' : 'btn-primary'}" data-action="pr-mk-si" data-dia="${dia}" data-id="${esc(id)}" data-monto="${monto}">${quita ? 'Quitar abono' : 'Abonar ' + fmtMoney(cant)}</button></div>`);
+}
 async function provMarcar(dia, id, monto) {
   const k = pv.mesKey(state.month.year, state.month.month), m = movimientos.find(x => x.id === id);
   if (!m) return;
@@ -912,7 +922,8 @@ function provAccion(a, t) {
   const ref = t.dataset.ref, k = pv.mesKey(state.month.year, state.month.month);
   switch (a) {
     case 'pr-toggle': provAbierto.has(ref) ? provAbierto.delete(ref) : provAbierto.add(ref); repintarProv(); return;
-    case 'pr-mk': provMarcar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
+    case 'pr-mk': provConfirmar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
+    case 'pr-mk-si': closeSheet(); provMarcar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
     case 'pr-det': openDetail(t.dataset.id); return;
   }
   provGuardar(); repintarProv();
@@ -2388,7 +2399,7 @@ document.addEventListener('click', async e => {
     }
     case 'view': if (t.dataset.view !== state.view) setView(t.dataset.view); break;
     case 'pr-tab': state.provTab = t.dataset.tab === 'inicio' ? 'inicio' : 'general'; lsSet('finanzas_tabla', state.provTab); render(); break;
-    case 'pr-toggle': case 'pr-mk': case 'pr-det': provAccion(a, t); break;
+    case 'pr-toggle': case 'pr-mk': case 'pr-mk-si': case 'pr-det': provAccion(a, t); break;
     case 'add': openRapido(); break;
     case 'r-cat': { const c = sheet.ctx; c.cat = t.dataset.cat; c.catElegida = true; pintarRapido(); break; }
     case 'r-catpanel': sheet.ctx.panel = !sheet.ctx.panel; pintarRapido(); break;
