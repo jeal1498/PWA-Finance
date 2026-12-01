@@ -1590,3 +1590,6 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 
 /* Mosaico Total (v270): solo muestra la cifra, sin acción ni contorno. */
 .pv-g3 .pv-info { cursor: default; }
+
+/* Provisión: sin palomita, las filas de concepto van sin la columna de la casilla. */
+.pr-r, .pr-th { grid-template-columns: 58px minmax(0, 1fr) auto; }
