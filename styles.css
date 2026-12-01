@@ -1512,3 +1512,13 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .pr-tabla .pr-head strong { font-size: 14.5px; }
 .pr-tabla .pr-chev svg { width: 16px; height: 16px; }
 .pr-tabla .pr-card { border-top-width: 1px; }
+
+/* Provisión (v254): filas de concepto delgadas de una línea («14 dic · Concepto · $500»). */
+.pr-th { height: 24px; grid-template-columns: 30px 58px minmax(0, 1fr) auto; font-size: 10px; }
+.pr-r { height: 36px; grid-template-columns: 30px 58px minmax(0, 1fr) auto; }
+.pr-r .pr-ck { width: 20px; height: 20px; }
+.pr-r .pr-f { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 4px; }
+.pr-r .pr-f b { font-size: 15px; }
+.pr-r .pr-f small { font-size: 11px; }
+.pr-r .pr-c { font-size: 14.5px; }
+.pr-r .pr-mo { font-size: 14.5px; }
