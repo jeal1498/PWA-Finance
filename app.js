@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v278';
+const APP_VERSION = 'v279';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -312,8 +312,9 @@ const syncAbo = m => { m.abo = r2((m.pagos || []).reduce((t, p) => t + p.monto, 
 /* Lo que ya tenía abonado y no tiene historial pasa a un solo abono sin fecha. */
 [movimientos, metas].forEach(list => list.forEach(m => { if (!Array.isArray(m.pagos)) m.pagos = m.abo > 0 ? [{ fecha: null, monto: m.abo }] : []; }));
 
-const VISTAS = ['calendario', 'provisional', 'provision', 'analisis', 'perfil'];
-const vista0 = VISTAS.includes(lsGet(KEYS.view)) ? lsGet(KEYS.view) : 'provisional';
+/* Pantallas visibles: General (antes Provisión), Análisis y Ajustes. Inicio y Calendario siguen en el código pero ya no están en la barra; un `finanzas_vista` guardado con ellas abre General. */
+const VISTAS = ['provision', 'analisis', 'perfil'];
+const vista0 = VISTAS.includes(lsGet(KEYS.view)) ? lsGet(KEYS.view) : 'provision';
 const state = {
   view: vista0,
   filter: [],
@@ -860,7 +861,7 @@ function provTablaHTML(abrir) {
 function renderProvision() {
   /* Arriba los mosaicos de Inicio, luego el calendario (sin su fila de mes) y la tabla de días. */
   $('#kpi-dash').innerHTML = inicioMosaicosHTML(); $('#kpi-dash').hidden = false;
-  $('#list-caption').textContent = 'Provisión'; $('#list-count').textContent = '';
+  $('#list-caption').textContent = 'General'; $('#list-count').textContent = '';
   const base = monthItems(); calEscala(base);
   const cal = calendarioHTML({ base, items: base }, calPie()).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
   const abrir = state.calDia && state.calDia.slice(0, 7) === pv.mesKey(state.month.year, state.month.month) ? +state.calDia.slice(8) : 0;
@@ -940,7 +941,7 @@ function render() {
     renderPerfil();
   } else if (isR) {
     $('#search-bar').hidden = true;
-    $('#month-text').textContent = 'Provisión';
+    $('#month-text').textContent = 'General';
     renderProvision();
   } else if (isC) {
     $('#search-bar').hidden = true;
