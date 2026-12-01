@@ -1579,3 +1579,11 @@ body[data-view="provision"] .cal-d { font-family: var(--font); font-weight: 700;
 body[data-view="provision"] .cal-d span { font-family: var(--font); }
 body[data-view="provision"] .cal-head, body[data-view="provision"] .cal-fold { border-color: rgb(var(--ink-rgb) / .28); }
 body[data-view="provision"] .cal-tit b { font-family: var(--font); }
+
+/* Mosaicos en 3 columnas (v264): Total | Pagado | Diario / Pendiente | Atrasados | Semanal; Diario y Semanal son informativos. */
+.pv-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; gap: 8px; }
+.pv-g3 .pv-c { height: 54px; padding: 0 2px; }
+.pv-g3 .pv-c .pv-l { font-size: 9px; letter-spacing: .06em; }
+.pv-g3 .pv-c b { font-size: 18px; }
+.pv-g3 .pv-l small { font-size: inherit; letter-spacing: 0; color: var(--muted); text-transform: none; }
+.pv-g3 div.pv-c { cursor: default; }
