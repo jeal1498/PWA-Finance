@@ -1629,4 +1629,4 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pv-g3 .pv-dest { background: var(--ink) !important; box-shadow: none !important; }
 .pv-g3 .pv-dest .pv-l { color: var(--on-ink) !important; opacity: .7; }
 .pv-g3 .pv-dest .pv-l small { color: inherit !important; }
-.pv-g3 .pv-dest b { color: var(--on-ink) !important; font-size: 25px; }
+.pv-g3 .pv-dest b { color: var(--on-ink) !important; font-size: 28px !important; letter-spacing: -.04em !important; }
