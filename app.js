@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v272';
+const APP_VERSION = 'v273';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -657,14 +657,17 @@ function diaHTML(b) {
    Día (v233): lo mínimo que hay que apartar cada día de apartado (lunes a sábado, domingo libre) para tener a tiempo cada pago:
    el mayor de «pendiente acumulado a esa fecha ÷ días de apartado hasta esa fecha» (desde hoy, o desde el 1.º si el mes es futuro; ese día incluido, mínimo 1).
    Semana: seis días de apartado (día × 6), nunca más que lo pendiente. */
-/* `filtrado`: solo cuenta lo pendiente de los mosaicos encendidos (Atrasados = saldo de hoy o antes, Pendiente = saldo de mañana en adelante); así Diario y Semanal siguen a los filtros. */
+/* `filtrado`: el apartado se calcula sobre el mismo monto que muestra el Total: lo abonado si Pagado está encendido y el saldo de Atrasados (hoy o antes)
+   y de Pendiente (mañana en adelante) si están encendidos, cada pago en su fecha. Sin filtrar solo cuenta lo pendiente. */
 function metasInicio(filtrado = false) {
   const todosMes = monthItems(), iniMes = new Date(state.month.year, state.month.month, 1);
   const hayPrev = todosMes.some(m => m.estado === 'Vencido' && m.date < iniMes);
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
-  const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || state.provF.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer'))), pendTot = sum(pendL, 'pendiente');
-  const ini = Math.max(0, daysFromToday(iniMes));
-  const r = ritmoApartar(pendL.map(m => ({ off: Math.max(ini, daysFromToday(m.date)), monto: m.pendiente })), ini, HOY);
+  const F = state.provF, ini = Math.max(0, daysFromToday(iniMes));
+  const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || F.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer')));
+  const vis = m => filtrado ? r2((F.includes('pagado') ? m.abo : 0) + (pendL.includes(m) ? m.pendiente : 0)) : m.pendiente;
+  const items = (filtrado ? base : pendL).filter(m => vis(m) > 0), pendTot = sum(items.map(m => ({ v: vis(m) })), 'v');
+  const r = ritmoApartar(items.map(m => ({ off: Math.max(ini, daysFromToday(m.date)), monto: vis(m) })), ini, HOY);
   return { base, hayPrev, pendL, pendTot, nDias: r.nDias, nSem: r.nSem, dia: r.dia, sem: Math.min(pendTot, r.dia * 6) };
 }
 /* Ritmo mínimo de apartado (v233): pagos [{off, monto}] con `off` = días desde `base` hasta su fecha; se aparta de lunes a sábado desde `ini`.
