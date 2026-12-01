@@ -1661,3 +1661,7 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 /* Total del día destacado (v287): mismo fondo que el encabezado abierto, texto en tinta y cifra en negrita. */
 .pr-tot { background: var(--tile-2); color: var(--ink); font-weight: 800; }
 .pr-tot b { font-size: 16px; }
+
+.pr-tabla .pr-dh:not(.g), .pr-ri { grid-template-columns: 58px minmax(0, 1fr) auto 16px; }
+.pr-ri .pr-ed { display: grid; place-items: center; color: var(--muted); }
+.pr-ri .pr-ed svg { width: 16px; height: 16px; }

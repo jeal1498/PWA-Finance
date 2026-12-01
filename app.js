@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v287';
+const APP_VERSION = 'v288';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -763,6 +763,7 @@ let prov = pv.cargar();
 const provAbierto = new Set();
 let provIniciado = '';
 const DOW3 = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+const PENCIL_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const CHEV = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
 const provGuardar = () => { if (!pv.guardar(prov)) toast('No se pudo guardar en este teléfono'); };
 const nDiasMes = () => new Date(state.month.year, state.month.month + 1, 0).getDate();
@@ -875,9 +876,9 @@ function provInicioHTML() {
   const filas = items.map(m => {
     const ok = m.pendiente <= 0, d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
-    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(ok ? m.imp : m.pendiente)}</span></button>`;
+    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(ok ? m.imp : m.pendiente)}</span><span class="pr-ed" role="button" tabindex="0" data-action="pr-edit" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.conc)}">${PENCIL_SVG}</span></button>`;
   }).join('');
-  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>CONCEPTO</span><span>MONTO</span></div>${filas}<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · por pagar</span><b>${fmtMoney(sum(items, 'pendiente'))}</b></div></div>`;
+  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>CONCEPTO</span><span>MONTO</span><span></span></div>${filas}<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · por pagar</span><b>${fmtMoney(sum(items, 'pendiente'))}</b></div></div>`;
 }
 /* Interruptor Inicio | General arriba de la tabla. */
 function provSeccionHTML(abrir) {
@@ -934,6 +935,7 @@ function provAccion(a, t) {
     case 'pr-mk': provConfirmar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
     case 'pr-mk-si': closeSheet(); provMarcar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
     case 'pr-det': openDetail(t.dataset.id); return;
+    case 'pr-edit': openForm(t.dataset.id); return;
   }
   provGuardar(); repintarProv();
 }
@@ -2408,7 +2410,7 @@ document.addEventListener('click', async e => {
     case 'view': if (t.dataset.view !== state.view) setView(t.dataset.view); break;
     case 'cal-corto': state.provCorto = !state.provCorto; render(); break;
     case 'pr-tab': state.provTab = t.dataset.tab === 'inicio' ? 'inicio' : 'general'; lsSet('finanzas_tabla', state.provTab); render(); break;
-    case 'pr-toggle': case 'pr-mk': case 'pr-mk-si': case 'pr-det': provAccion(a, t); break;
+    case 'pr-toggle': case 'pr-mk': case 'pr-mk-si': case 'pr-det': case 'pr-edit': provAccion(a, t); break;
     case 'add': openRapido(); break;
     case 'r-cat': { const c = sheet.ctx; c.cat = t.dataset.cat; c.catElegida = true; pintarRapido(); break; }
     case 'r-catpanel': sheet.ctx.panel = !sheet.ctx.panel; pintarRapido(); break;
