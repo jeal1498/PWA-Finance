@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v271';
+const APP_VERSION = 'v272';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -657,11 +657,12 @@ function diaHTML(b) {
    Día (v233): lo mínimo que hay que apartar cada día de apartado (lunes a sábado, domingo libre) para tener a tiempo cada pago:
    el mayor de «pendiente acumulado a esa fecha ÷ días de apartado hasta esa fecha» (desde hoy, o desde el 1.º si el mes es futuro; ese día incluido, mínimo 1).
    Semana: seis días de apartado (día × 6), nunca más que lo pendiente. */
-function metasInicio() {
+/* `filtrado`: solo cuenta lo pendiente de los mosaicos encendidos (Atrasados = saldo de hoy o antes, Pendiente = saldo de mañana en adelante); así Diario y Semanal siguen a los filtros. */
+function metasInicio(filtrado = false) {
   const todosMes = monthItems(), iniMes = new Date(state.month.year, state.month.month, 1);
   const hayPrev = todosMes.some(m => m.estado === 'Vencido' && m.date < iniMes);
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
-  const pendL = base.filter(m => m.pendiente > 0), pendTot = sum(pendL, 'pendiente');
+  const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || state.provF.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer'))), pendTot = sum(pendL, 'pendiente');
   const ini = Math.max(0, daysFromToday(iniMes));
   const r = ritmoApartar(pendL.map(m => ({ off: Math.max(ini, daysFromToday(m.date)), monto: m.pendiente })), ini, HOY);
   return { base, hayPrev, pendL, pendTot, nDias: r.nDias, nSem: r.nSem, dia: r.dia, sem: Math.min(pendTot, r.dia * 6) };
@@ -679,7 +680,7 @@ function ritmoApartar(pagos, ini, base) {
 /* Provisional: Pagar ya, las tres cifras del mes, Día | Semana, calendario (semana o mes) y la tabla de pagos. */
 /* Mosaicos de Inicio (fila de mes, Pagado | Pendiente | Total, Atrasados, Por vencer y Día | Semana); los usan Inicio y Provisión. */
 function inicioMosaicosHTML() {
-  const { base, hayPrev, pendL, nDias, nSem, dia, sem } = metasInicio();
+  const { base, hayPrev, pendL, nDias, nSem, dia, sem } = metasInicio(true);
   const abo = sum(base, 'abo'), pend = sum(base, 'pendiente'), tot = sum(base, 'imp');
   const ya = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) <= 0);
   const fut = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) > 0);
@@ -768,7 +769,8 @@ function calcularPlan() {
   /* Lo marcado de hoy en adelante ya se abonó al pago; se suma de nuevo para que el plan no cambie al marcar. */
   const marcas = new Map();
   pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
-  const items = metasInicio().base.map(m => ({ m, total: r2(m.pendiente + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
+  /* El plan sigue a los mosaicos: lo pendiente de un grupo apagado no entra (lo ya liquidado siempre entra y se oculta por su fila). */
+  const items = metasInicio().base.filter(m => m.pendiente <= 0 || state.provF.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer')).map(m => ({ m, total: r2(m.pendiente + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
   if (!items.length) return plan;
   const dia = ritmoApartar(items.map(x => ({ off: Math.max(iniOff, daysFromToday(x.m.date)), monto: x.total })), iniOff, HOY).dia;
   items.sort((a, b) => a.m.date - b.m.date || a.total - b.total);
