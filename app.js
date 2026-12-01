@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v275';
+const APP_VERSION = 'v277';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -837,7 +837,7 @@ function provConceptosHTML(k, dia, cs) {
 }
 function provDiaHTML(dia, k, hoyDia) {
   const { cs, tot, todos } = provDia(k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), f = new Date(state.month.year, state.month.month, dia);
-  const monto = tot ? `${todos ? '✓ ' : ''}${fmtMoney(tot)}` : f.getDay() === 0 ? 'Libre' : '—';
+  const monto = tot ? fmtMoney(tot) : f.getDay() === 0 ? 'Libre' : '—';
   const n = cs.length, sub = n ? plural(n, 'pago', 'pagos') : '';
   const cuerpo = open ? `<div class="pr-body">${provConceptosHTML(k, dia, cs)}${n ? '' : `<p class="pr-vacio">${f.getDay() === 0 ? 'Domingo libre: no se aparta.' : 'Nada que apartar este día.'}</p>`}</div>` : '';
   return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}${dia === hoyDia ? ' hoy' : ''}" data-ref="${ref}">
