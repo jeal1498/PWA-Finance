@@ -39,11 +39,12 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 | Fecha | Horas | Generado | Gas | % gas |
 |---|---|---|---|---|
 | 2026-11-29 | ~3 | 794 | 194 | 24 % |
+| 2026-11-30 | 6:30 → 21:00 (174 km, ~14.5 h con pausas) | 1,198 (DiDi) | 325 cargados (~284 consumidos) | 27 % cargado / ~24 % consumido |
 | 2026-11-30 | 6:30 → 12:00 (parcial, 5.5 h) | 437 − 50 café = 387 | — | 55 km (94321 → 94376), $70/h, $7.9/km |
 
 Corte 30-nov 17:40 (Cancún): odo 94461 (+140 km desde 94321; +145 desde la carga 94316), generado $1,200 (DiDi 887 + Uber 113 + viaje por fuera 200) ≈ $8.6/km; va a cargar GLP.
 
-Cierre 30-nov: 21:00 con odo 94495 (turno 6:30 → 21:00, 174 km desde 94321; 30 km después de la carga de 94465). Inicio 1-dic: 6:40 am, odo 94495. Pendiente: generado final de DiDi del 30-nov y si cargó al cerrar.
+Cierre 30-nov: 21:00 con odo 94495 (turno 6:30 → 21:00, 174 km desde 94321; 30 km después de la carga de 94465). Inicio 1-dic: 6:40 am, odo 94495. Generado final DiDi 30-nov: $1,198 (≈ $6.9/km sobre 174 km). No cargó al cerrar. Al iniciar el 1-dic el tanque marca 3/4 puntitos (~43 L), lo que contradice el estimado de 25–31 L: el indicador no es confiable para estimar; solo vale el lleno a 57 L.
 
 Corte 30-nov tras cargar (odo 94465, 25 L, $325): efectivo DiDi $480 + tarjeta DiDi $714 intacta = $1,194 disponible (sin los $200 por fuera). Generado DiDi hoy ≈ $1,142 (1,194 − 377 de ayer + 325 de gas) ≈ $7.9/km sobre ~144 km; gas consumido ≈ $235 (~21 %), carga de $325 = 28 %. Tanque ≈ 29–35 L de 57. Turno aún abierto (cierre máx. 9 pm).
 
