@@ -1666,3 +1666,8 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pr-tabla .pr-dh:not(.g), .pr-ri { grid-template-columns: 58px minmax(0, 1fr) auto 16px; }
 .pr-ri .pr-ed { display: grid; place-items: center; color: var(--muted); }
 .pr-ri .pr-ed svg { width: 16px; height: 16px; }
+
+/* v291: encabezados ordenables de Inicio y General */
+.pr-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
+.pr-sort.on { color: var(--ink); }
+.pr-sort i { font-style: normal; font-size: 8px; }

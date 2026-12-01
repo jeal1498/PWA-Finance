@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v290';
+const APP_VERSION = 'v291';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -329,6 +329,7 @@ const state = {
   provMes: true,
   provF: ['pagado', 'porvencer', 'ya'],
   /* Formato de la tabla bajo el calendario: 'inicio' (pagos con su estatus) o 'general' (días con sus conceptos). */
+  provSort: { col: 'fecha', asc: true },
   provTab: lsGet('finanzas_tabla') === 'inicio' ? 'inicio' : 'general',
   /* Calendario contraído a la semana en curso (se toca el encabezado D L M M J V S). */
   provCorto: false,
@@ -855,6 +856,11 @@ function provDiaHTML(dia, k, hoyDia) {
   return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}${dia === hoyDia ? ' hoy' : ''}" data-ref="${ref}">
     <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><span class="pr-f"><b>${dia}</b><small>${DIAS[f.getDay()].slice(0, 3)}</small></span><span class="pr-cn"><b${n ? '' : ' class="mut"'}>${txt}</b></span><span class="pr-mo">${tot && !open ? fmtMoney(tot) : ''}</span><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
 }
+/* Encabezado ordenable de las tablas de Inicio y General: un toque ordena de mayor a menor, otro de menor a mayor. */
+function provHead(cols) {
+  const { col, asc } = state.provSort;
+  return cols.map(([k, l]) => `<span><button type="button" class="pr-sort${col === k ? ' on' : ''}" data-action="pr-sort" data-col="${k}" aria-label="Ordenar por ${l.toLowerCase()}${col === k ? (asc ? ', de menor a mayor' : ', de mayor a menor') : ''}">${l}${col === k ? `<i aria-hidden="true">${asc ? '▲' : '▼'}</i>` : ''}</button></span>`).join('');
+}
 /* Tabla de días del mes (la usan Provisión y Calendario). `abrir` = día que se despliega, p. ej. el que se toca en el calendario. */
 function provTablaHTML(abrir) {
   const { year, month } = state.month, k = pv.mesKey(year, month), n = nDiasMes();
@@ -864,21 +870,26 @@ function provTablaHTML(abrir) {
   provPlan = calcularPlan(); provPagados = calcularPagados();
   const dias = [];
   const todos = ['pagado', 'porvencer', 'ya'].every(x => state.provF.includes(x));
-  for (let d = 1; d <= n; d++) if (todos || provDia(k, d).cs.length) dias.push(provDiaHTML(d, k, hoyDia));
+  const ds = [];
+  for (let d = 1; d <= n; d++) { const x = provDia(k, d); if (todos || x.cs.length) ds.push({ d, n: x.cs.length, tot: x.tot }); }
+  const { col, asc } = state.provSort, key = col === 'pagos' ? 'n' : col === 'monto' ? 'tot' : 'd';
+  ds.sort((a, b) => ((a[key] - b[key]) || (a.d - b.d)) * (asc ? 1 : -1));
+  ds.forEach(x => dias.push(provDiaHTML(x.d, k, hoyDia)));
   if (!dias.length) return `<div class="empty"><strong>Sin pagos</strong>Enciende algún mosaico.</div>`;
-  return `<div class="pr-tabla"><div class="pr-dh g"><span>FECHA</span><span>PAGOS</span><span>MONTO</span><span></span></div>${dias.join('')}</div>`;
+  return `<div class="pr-tabla"><div class="pr-dh g">${provHead([['fecha', 'FECHA'], ['pagos', 'PAGOS'], ['monto', 'MONTO']])}<span></span></div>${dias.join('')}</div>`;
 }
 /* Tabla en formato Inicio: un pago por fila con su estatus (−11 d atrasado, en 14 d por vencer); los mosaicos encendidos filtran. */
 function provInicioHTML() {
   const F = state.provF, { base } = metasInicio();
-  const items = base.filter(m => F.some(f => pasaMosaico(m, f))).sort((a, b) => a.date - b.date || String(a.id).localeCompare(String(b.id)));
+  const { col, asc } = state.provSort, val = m => col === 'monto' ? (m.pendiente <= 0 ? m.imp : m.pendiente) : col === 'concepto' ? 0 : +m.date;
+  const items = base.filter(m => F.some(f => pasaMosaico(m, f))).sort((a, b) => ((col === 'concepto' ? a.conc.localeCompare(b.conc, 'es') : val(a) - val(b)) || a.date - b.date || String(a.id).localeCompare(String(b.id))) * (asc ? 1 : -1));
   if (!items.length) return `<div class="empty"><strong>Sin pagos</strong>${base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
   const filas = items.map(m => {
     const ok = m.pendiente <= 0, d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
     return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(ok ? m.imp : m.pendiente)}</span><span class="pr-ed" role="button" tabindex="0" data-action="pr-edit" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.conc)}">${PENCIL_SVG}</span></button>`;
   }).join('');
-  return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>CONCEPTO</span><span>MONTO</span><span></span></div>${filas}<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · por pagar</span><b>${fmtMoney(sum(items, 'pendiente'))}</b></div></div>`;
+  return `<div class="pr-tabla"><div class="pr-dh">${provHead([['fecha', 'FECHA'], ['concepto', 'CONCEPTO'], ['monto', 'MONTO']])}<span></span></div>${filas}<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · por pagar</span><b>${fmtMoney(sum(items, 'pendiente'))}</b></div></div>`;
 }
 /* Interruptor Inicio | General arriba de la tabla. */
 function provSeccionHTML(abrir) {
@@ -2409,6 +2420,7 @@ document.addEventListener('click', async e => {
     }
     case 'view': if (t.dataset.view !== state.view) setView(t.dataset.view); break;
     case 'cal-corto': state.provCorto = !state.provCorto; render(); break;
+    case 'pr-sort': { const k = t.dataset.col, o = state.provSort; state.provSort = { col: k, asc: o.col === k ? !o.asc : false }; render(); break; }
     case 'pr-tab': state.provTab = t.dataset.tab === 'inicio' ? 'inicio' : 'general'; lsSet('finanzas_tabla', state.provTab); render(); break;
     case 'pr-toggle': case 'pr-mk': case 'pr-mk-si': case 'pr-det': case 'pr-edit': provAccion(a, t); break;
     case 'add': openRapido(); break;
