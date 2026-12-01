@@ -1587,3 +1587,6 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pv-g3 .pv-c b { font-size: 18px; }
 .pv-g3 .pv-l small { font-size: inherit; letter-spacing: 0; color: var(--muted); text-transform: none; }
 .pv-g3 div.pv-c { cursor: default; }
+
+/* Mosaico Total (v270): solo muestra la cifra, sin acción ni contorno. */
+.pv-g3 .pv-info { cursor: default; }

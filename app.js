@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v269';
+const APP_VERSION = 'v270';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -325,7 +325,7 @@ const state = {
   /* Pagar: tabla o calendario del mes (y el día elegido en el calendario). */
   calDia: '',
   provMes: true,
-  provF: [],
+  provF: ['pagado', 'porvencer', 'ya'],
   provPer: '',
   provPrev: true,
   provYaVacio: false,
@@ -688,14 +688,13 @@ function inicioMosaicosHTML() {
   /* Sin atrasados, ¡Pagar ya! se atenúa y no se puede encender; Pendiente enciende solo Por vencer. */
   const yaVacio = !ya.length;
   state.provYaVacio = yaVacio;
-  if (yaVacio && state.provF.includes('ya')) state.provF = state.provF.filter(x => x !== 'ya');
-  const F = state.provF, on = k => !F.length ? !(k === 'ya' && yaVacio) : k === 'total' ? false : k === 'pend' ? F.includes('porvencer') : F.includes(k);
+  const F = state.provF, on = k => k === 'ya' ? F.includes('ya') && !yaVacio : k === 'pend' ? F.includes('porvencer') : F.includes(k);
   const btn = (k, cls, html, lab) => `<button type="button" class="${cls}" data-action="prov-f" data-f="${k}" aria-pressed="${on(k)}" aria-label="${lab}">${html}</button>`;
   const porV = sum(fut, 'pendiente');
   /* Pendiente es el «padre»: enciende Por vencer y ¡Pagar ya! juntos; cada uno se apaga solo. Pagado + Por vencer + ¡Pagar ya! = Total. Día y Semana solo cambian el monto. */
   return `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
-    <div class="pv-mes pv-g3">${btn('total', 'pv-c', `<span class="pv-l">TOTAL</span><b>${$$m(tot)}</b>`, 'Total del mes: mostrar todos')}${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar los pagos liquidados')}${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(porV)}</b>`, 'Pendiente: mostrar lo que vence de mañana en adelante')}<div class="pv-c" role="group" aria-label="Apartado diario: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><span class="pv-l">DIARIO <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><div class="pv-c" role="group" aria-label="Apartado semanal: ${nSemTxt} semanas de apartado"><span class="pv-l">SEMANAL <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div><button type="button" class="pv-c danger${yaVacio ? ' vacio' : ''}" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button></div>`;
+    <div class="pv-mes pv-g3"><div class="pv-c pv-info" role="group" aria-label="Total del mes"><span class="pv-l">TOTAL</span><b>${$$m(tot)}</b></div>${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar los pagos liquidados')}${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(porV)}</b>`, 'Pendiente: mostrar lo que vence de mañana en adelante')}<div class="pv-c" role="group" aria-label="Apartado diario: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><span class="pv-l">DIARIO <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><div class="pv-c" role="group" aria-label="Apartado semanal: ${nSemTxt} semanas de apartado"><span class="pv-l">SEMANAL <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div><button type="button" class="pv-c danger${yaVacio ? ' vacio' : ''}" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button></div>`;
 }
 /* ¿Pasa el pago por el mosaico f? Los tres son excluyentes: Pagado = liquidado, Atrasados = con saldo de hoy o antes, Pendiente (porvencer) = con saldo de mañana en adelante. */
 function pasaMosaico(m, f) { const d = daysFromToday(m.date); return f === 'ya' ? m.pendiente > 0 && d <= 0 : f === 'pagado' ? m.pendiente <= 0 : f === 'porvencer' ? m.pendiente > 0 && d > 0 : true; }
@@ -705,12 +704,11 @@ function renderProvisional() {
   const F = state.provF;
   $('#kpi-dash').hidden = false;
   $('#list-caption').textContent = 'Inicio'; $('#list-count').textContent = '';
-  /* Al entrar y sin mosaico encendido salen todos los pagos del mes; los mosaicos filtran. */
-  const pasa = pasaMosaico;
-  let items = F.length ? base.filter(m => F.some(f => pasa(m, f))) : base;
+  /* Cada mosaico (Pagado, Pendiente, Atrasados) muestra u oculta su grupo; Total no hace nada. Al entrar están los tres encendidos. */
+  const items = base.filter(m => F.some(f => pasaMosaico(m, f)));
   /* Día y Semana son solo informativos: la tabla no cambia. */
   if (items.length) { $('#list').innerHTML = pagosTable({ base, items }, false); return; }
-  $('#list').innerHTML = `<div class="empty"><strong>Sin pagos</strong>${F.length ? 'Prueba con otro mosaico.' : 'Anota un pago con el botón +.'}</div>`;
+  $('#list').innerHTML = `<div class="empty"><strong>Sin pagos</strong>${base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
 }
 
 /* Calendario: semana (con flechas) o mes completo (pliegue), y debajo los pagos de lo que se ve; tocar un día muestra solo los suyos. */
@@ -795,7 +793,7 @@ function calcularPlan() {
 /* Cifras de un día: total a apartar, lo ya marcado y si todo está marcado. */
 function provDia(k, dia) {
   /* Los mosaicos filtran los conceptos de cada día. */
-  const F = state.provF, cs = (provPlan[dia] || []).filter(c => !F.length || F.some(f => pasaMosaico(c.m, f))), mk = c => !!provMarca(k, dia, c.m.id);
+  const F = state.provF, cs = (provPlan[dia] || []).filter(c => F.some(f => pasaMosaico(c.m, f))), mk = c => !!provMarca(k, dia, c.m.id);
   const tot = r2(cs.reduce((t, c) => t + c.parte, 0)), hecho = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
   return { cs, tot, hecho, todos: cs.length > 0 && cs.every(mk) };
 }
@@ -824,8 +822,9 @@ function provTablaHTML(abrir) {
   if (abrir) provAbierto.add('d:' + abrir);
   provPlan = calcularPlan();
   const dias = [];
-  for (let d = 1; d <= n; d++) if (!state.provF.length || provDia(k, d).cs.length) dias.push(provDiaHTML(d, k, hoyDia));
-  if (!dias.length) return `<div class="empty"><strong>Sin pagos</strong>Prueba con otro mosaico.</div>`;
+  const todos = ['pagado', 'porvencer', 'ya'].every(x => state.provF.includes(x));
+  for (let d = 1; d <= n; d++) if (todos || provDia(k, d).cs.length) dias.push(provDiaHTML(d, k, hoyDia));
+  if (!dias.length) return `<div class="empty"><strong>Sin pagos</strong>Enciende algún mosaico.</div>`;
   return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>DÍA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
 }
 function renderProvision() {
@@ -2264,7 +2263,7 @@ function setView(v) {
   state.view = v;
   lsSet(KEYS.view, v);
   state.filter = [];
-  state.provF = [];
+  state.provF = ['pagado', 'porvencer', 'ya'];
   state.provPer = '';
   state.calDia = '';
   state.search = '';
@@ -2365,17 +2364,11 @@ document.addEventListener('click', async e => {
     case 'sort': { const k = t.dataset.col, key = 'sort'; state[key] = { col: k, asc: state[key].col === k ? !state[key].asc : true }; render(); break; }
     case 'filter': { state.calDia = ''; const f = t.dataset.filter; state.filter = state.filter.includes(f) ? state.filter.filter(x => x !== f) : [...state.filter, f]; render(); break; }
     case 'prov-f': {
-      /* Con todo encendido (Total), tocar un mosaico lo apaga y deja los demás; tocarlo de nuevo lo vuelve a encender. Pendiente filtra lo por vencer y Atrasados lo atrasado: son independientes. */
+      /* Pagado, Pendiente (por vencer) y Atrasados se encienden y apagan cada uno por su lado; Total no hace nada. */
       state.calDia = '';
-      const f = t.dataset.f, vacio = state.provYaVacio, ALL = vacio ? ['pagado', 'porvencer'] : ['pagado', 'ya', 'porvencer'];
-      const comp = [f === 'pend' ? 'porvencer' : f];
-      let F = state.provF;
-      if (f === 'total') F = [];
-      else if (!F.length) F = ALL.filter(x => !comp.includes(x));
-      else if (comp.every(x => F.includes(x))) F = F.filter(x => !comp.includes(x));
-      else F = [...new Set([...F, ...comp])];
-      if (ALL.every(x => F.includes(x))) F = [];
-      state.provF = F; render(); break;
+      const f = t.dataset.f === 'pend' ? 'porvencer' : t.dataset.f, F = state.provF;
+      state.provF = F.includes(f) ? F.filter(x => x !== f) : [...F, f];
+      render(); break;
     }
     case 'prov-prev': state.provPrev = !state.provPrev; render(); break;
     case 'prov-per': state.provPer = state.provPer === t.dataset.per ? '' : t.dataset.per; render(); break;
