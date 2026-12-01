@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v265';
+const APP_VERSION = 'v266';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -2360,7 +2360,19 @@ document.addEventListener('click', async e => {
     case 'resumen': state.calDia = ''; state.filter = []; state.sort = { col: 'fecha', asc: true }; render(); break;
     case 'sort': { const k = t.dataset.col, key = 'sort'; state[key] = { col: k, asc: state[key].col === k ? !state[key].asc : true }; render(); break; }
     case 'filter': { state.calDia = ''; const f = t.dataset.filter; state.filter = state.filter.includes(f) ? state.filter.filter(x => x !== f) : [...state.filter, f]; render(); break; }
-    case 'prov-f': { state.calDia = ''; const f = t.dataset.f, ya = state.provF.includes('ya'), pv = state.provF.includes('porvencer'); state.provF = f === 'total' ? [] : f === 'pend' ? (state.provYaVacio ? (pv ? state.provF.filter(x => x !== 'porvencer') : [...new Set([...state.provF, 'porvencer'])]) : ya && pv ? state.provF.filter(x => x !== 'ya' && x !== 'porvencer') : [...new Set([...state.provF, 'ya', 'porvencer'])]) : state.provF.includes(f) ? state.provF.filter(x => x !== f) : [...state.provF, f]; render(); break; }
+    case 'prov-f': {
+      /* Con todo encendido (Total), tocar un mosaico lo apaga y deja los demás; tocarlo de nuevo lo vuelve a encender. Pendiente = Atrasados + Por vencer. */
+      state.calDia = '';
+      const f = t.dataset.f, vacio = state.provYaVacio, ALL = vacio ? ['pagado', 'porvencer'] : ['pagado', 'ya', 'porvencer'];
+      const comp = f === 'pend' ? (vacio ? ['porvencer'] : ['ya', 'porvencer']) : [f];
+      let F = state.provF;
+      if (f === 'total') F = [];
+      else if (!F.length) F = ALL.filter(x => !comp.includes(x));
+      else if (comp.every(x => F.includes(x))) F = F.filter(x => !comp.includes(x));
+      else F = [...new Set([...F, ...comp])];
+      if (ALL.every(x => F.includes(x))) F = [];
+      state.provF = F; render(); break;
+    }
     case 'prov-prev': state.provPrev = !state.provPrev; render(); break;
     case 'prov-per': state.provPer = state.provPer === t.dataset.per ? '' : t.dataset.per; render(); break;
     case 'prov-mes': state.provMes = !state.provMes; state.calDia = ''; render(); break;
