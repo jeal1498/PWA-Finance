@@ -1624,3 +1624,9 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 
 /* Confirmación de abono (v281). */
 .pr-conf { margin: 4px 0 6px; font-family: var(--font-title); font-weight: 800; font-size: 34px; letter-spacing: -.03em; text-align: center; }
+
+/* Mosaico Diario destacado (v282): relleno invertido (tinta) y cifra más grande. */
+.pv-g3 .pv-dest { background: var(--ink) !important; box-shadow: none !important; }
+.pv-g3 .pv-dest .pv-l { color: var(--on-ink) !important; opacity: .7; }
+.pv-g3 .pv-dest .pv-l small { color: inherit !important; }
+.pv-g3 .pv-dest b { color: var(--on-ink) !important; font-size: 25px; }
