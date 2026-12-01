@@ -36,8 +36,7 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 
 const fmtMoney = n => {
   const v = Number(n) || 0;
-  const frac = Number.isInteger(v) ? 0 : 2;
-  return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: frac, maximumFractionDigits: frac });
+  return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 };
 const fmtDate = s => { const d = parseDate(s); return `${d.getDate()} ${MESES_CORTO[d.getMonth()]}`; };
 const fmtDateFull = s => { const d = parseDate(s); return `${d.getDate()} ${MESES_CORTO[d.getMonth()]} ${d.getFullYear()}`; };
@@ -80,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v277';
+const APP_VERSION = 'v278';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -250,6 +249,8 @@ async function unpersist(id) {
 
 /* Historial de abonos: cada movimiento guarda pagos [{fecha, monto}]; abo es la suma. */
 const r2 = n => Math.round(n * 100) / 100;
+/* Sin centavos: todo monto que se escribe se redondea hacia arriba al peso. */
+const peso = n => Math.ceil(r2(n));
 /* Las personas salen de la cuenta compartida (miembros en Supabase): la primera en unirse es `e`, la segunda `k` (así se guardan en
    los datos: pagos[].quien y resp). El nombre es el «alias» que cada quien se pone en Ajustes; sin alias, el primer nombre de su cuenta
    de Google. Se guardan en este teléfono para que funcione sin internet. */
@@ -1056,7 +1057,7 @@ function submitAbonoEdit() {
   const { id, idx } = sheet.ctx;
   const m = movimientos.find(x => x.id === id), p = m && (m.pagos || [])[idx];
   if (!p) return;
-  const monto = r2(parseFloat($('#ae-monto').value));
+  const monto = peso(parseFloat($('#ae-monto').value));
   const fecha = $('#ae-fecha').value;
   const max = r2(m.imp - (m.abo - p.monto));
   const err = !(monto > 0) ? 'Escribe un monto mayor a 0.'
@@ -1151,7 +1152,7 @@ function submitAbono() {
   const { id } = sheet.ctx;
   const m = movimientos.find(x => x.id === id);
   if (!m) return;
-  const monto = r2(parseFloat($('#abono').value.replace(',', '.')));
+  const monto = peso(parseFloat($('#abono').value.replace(',', '.')));
   const fecha = $('#abono-fecha').value;
   const falta = r2(m.imp - m.abo);
   const err = !(monto > 0) ? 'Escribe un monto mayor a 0.'
@@ -1211,7 +1212,7 @@ function parsearLinea(txt) {
   const nums = [...t.matchAll(/\d[\d,]*(?:\.\d+)?|\.\d+/g)];
   if (!nums.length) return { conc: t.replace(/\s+/g, ' ').trim(), imp: 0 };
   const m = nums[nums.length - 1];
-  const imp = r2(parseFloat(m[0].replace(/,/g, '')) || 0);
+  const imp = peso(parseFloat(m[0].replace(/,/g, '')) || 0);
   const conc = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
   return { conc, imp };
 }
@@ -1369,7 +1370,7 @@ function actualizarFin() {
 function submitForm() {
   const { id, cat } = sheet.ctx;
   const fecha = $('#f-fecha').value;
-  const imp = r2(parseFloat($('#f-imp').value.replace(',', '.')) || 0);
+  const imp = peso(parseFloat($('#f-imp').value.replace(',', '.')) || 0);
   /* Si el nombre ya existe, se conserva como estaba escrito (mayúsculas y acentos). */
   const escrito = $('#f-conc').value.trim() || 'Gasto';
   const conc = id ? escrito : (sugerencias(escrito).find(x => llave(x.nombre) === llave(escrito)) || { nombre: escrito }).nombre;
@@ -2470,7 +2471,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'abono') {
     e.target.value = e.target.value.replace(/[^\d.,]/g, '');
-    const v = r2(parseFloat(e.target.value.replace(',', '.')) || 0), pend = sheet.ctx.pend;
+    const v = peso(parseFloat(e.target.value.replace(',', '.')) || 0), pend = sheet.ctx.pend;
     $('#abono-btn').textContent = v >= pend ? `Pagar ${fmtMoney(pend)}` : v > 0 ? `Abonar ${fmtMoney(v)}` : 'Abonar';
   }
   if (e.target.id === 'f-imp') { e.target.value = e.target.value.replace(/[^\d.,]/g, ''); e.target.style.width = Math.max(1, e.target.value.length) + 'ch'; }
