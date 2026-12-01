@@ -1542,3 +1542,40 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 
 /* Calendario (v262): sin columna Total ni pie «Todo el mes». */
 .cal-grid, .cal-grid.wk { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+/* Mosaicos en 2×2 (v263): Total | Pagado / Pendiente | Atrasados, con el formato original de Inicio; en Provisión se ven igual. */
+.pv-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; gap: 8px; }
+.pv-g2 .pv-c { height: 54px; }
+.pv-c.vacio { opacity: .55; }
+.pv-c:disabled { cursor: default; }
+body[data-view="provisional"] .pv-c.danger[aria-pressed="true"], body[data-view="provision"] .pv-c.danger[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--danger); }
+body[data-view="provision"] .pv-c, body[data-view="provision"] .pv-ya, body[data-view="provision"] .pv-v { background: var(--tile); box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / .28); }
+body[data-view="provision"] .pv-c[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+body[data-view="provision"] .pv-c.ok[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ok); }
+body[data-view="provision"] .pv-c.warn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--warn); }
+body[data-view="provision"] .pv-c.danger[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--danger); }
+
+/* Provisión: misma tipografía y colores que Inicio y Calendario (v263). */
+body[data-view="provision"] .pv-l { font-family: var(--font); font-weight: 700; font-size: 10.5px; letter-spacing: .08em; line-height: 1.2; }
+body[data-view="provision"] .pv-c b, body[data-view="provision"] .pv-hijos .pv-ya-main b, body[data-view="provision"] .pv-v b, body[data-view="provision"] .pv-t span { font-family: var(--font); font-weight: 800; font-size: 20px; line-height: 1.1; letter-spacing: -.02em; }
+body[data-view="provision"] .pv-hijos .pv-ya.vacio .pv-ya-main b { font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+body[data-view="provision"] .pv-t b { font-size: 14px; }
+body[data-view="provision"] .pv-t b small { font-size: 10.5px; font-weight: 600; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+body[data-view="provision"] .pt { background: var(--tile); border-color: rgb(var(--ink-rgb) / .28); }
+body[data-view="provision"] .pt-th { background: var(--tile); border-bottom-color: rgb(var(--ink-rgb) / .28); }
+body[data-view="provision"] .pt-row, body[data-view="provision"] .pt-row[data-cat] { background: var(--tile); border-top-color: var(--surface); }
+body[data-view="provision"] .pt-row.v, body[data-view="provision"] .pt-row.v[data-cat] { background: var(--tile-bad); }
+body[data-view="provision"] .pt-foot { background: var(--tile); border-top-color: rgb(var(--ink-rgb) / .28); }
+body[data-view="provision"] .pt-sort { font-family: var(--font); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; }
+body[data-view="provision"] .pt-fecha b { font-family: var(--font); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+body[data-view="provision"] .pt-fecha small { font-family: var(--font); font-size: 11px; font-weight: 600; }
+body[data-view="provision"] .pt-conc { font-size: 15px; }
+body[data-view="provision"] .pt-nota { font-size: 13px; }
+body[data-view="provision"] .pt-amt b, body[data-view="provision"] .pt-pa b { font-family: var(--font); font-size: 15.5px; font-weight: 700; letter-spacing: -.02em; }
+body[data-view="provision"] .pt-pa em, body[data-view="provision"] .pt-pa small, body[data-view="provision"] .pt-amt small { font-family: var(--font); letter-spacing: 0; }
+body[data-view="provision"] .pt, body[data-view="provision"] .cal-grid { font-variant-numeric: tabular-nums; }
+body[data-view="provision"] .cal-wd { font-family: var(--font); font-weight: 700; font-size: 10.5px; letter-spacing: .08em; }
+body[data-view="provision"] .cal-d { font-family: var(--font); font-weight: 700; font-size: 14px; }
+body[data-view="provision"] .cal-d span { font-family: var(--font); }
+body[data-view="provision"] .cal-head, body[data-view="provision"] .cal-fold { border-color: rgb(var(--ink-rgb) / .28); }
+body[data-view="provision"] .cal-tit b { font-family: var(--font); }
