@@ -80,7 +80,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v260';
+const APP_VERSION = 'v261';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -678,8 +678,9 @@ function ritmoApartar(pagos, ini, base) {
   return { dia: Math.ceil(ritmo), nDias, nSem: Math.round(nDias / 6 * 10) / 10 || 0.1 };
 }
 /* Provisional: Pagar ya, las tres cifras del mes, Día | Semana, calendario (semana o mes) y la tabla de pagos. */
-function renderProvisional() {
-  const { base, hayPrev, pendL, nDias, nSem, dia, sem } = metasInicio(), b = { base, items: base };
+/* Mosaicos de Inicio (fila de mes, Pagado | Pendiente | Total, Atrasados, Por vencer y Día | Semana); los usan Inicio y Provisión. */
+function inicioMosaicosHTML() {
+  const { base, hayPrev, pendL, nDias, nSem, dia, sem } = metasInicio();
   const abo = sum(base, 'abo'), pend = sum(base, 'pendiente'), tot = sum(base, 'imp');
   const ya = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) <= 0);
   const fut = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) > 0);
@@ -693,11 +694,16 @@ function renderProvisional() {
   const btn = (k, cls, html, lab) => `<button type="button" class="${cls}" data-action="prov-f" data-f="${k}" aria-pressed="${on(k)}" aria-label="${lab}">${html}</button>`;
   const porV = sum(fut, 'pendiente');
   /* Pendiente es el «padre»: enciende Por vencer y ¡Pagar ya! juntos; cada uno se apaga solo. Pagado + Por vencer + ¡Pagar ya! = Total. Día y Semana solo cambian el monto. */
-  $('#kpi-dash').innerHTML = `
+  return `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pv-mes">${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar pagos con abono')}<i aria-hidden="true"></i>${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(pend)}</b>`, 'Pendiente: mostrar lo atrasado y lo por vencer')}<i aria-hidden="true"></i>${btn('total', 'pv-c', `<span class="pv-l">TOTAL</span><b>${$$m(tot)}</b>`, 'Total del mes: mostrar todos')}</div>
     <div class="pv-hijos"><div class="pv-ya${on('ya') ? ' on' : ''}${yaVacio ? ' vacio' : ''}"><button type="button" class="pv-ya-main" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button><span class="pv-sw${hayPrev ? '' : ' off'}"><button type="button" role="switch" class="mini-sw" data-action="prov-prev" aria-checked="${hayPrev && state.provPrev}" aria-label="Incluir atrasados de meses anteriores"${hayPrev ? '' : ' disabled'} title="Meses anteriores"></button><small>Anteriores</small></span></div>${btn('porvencer', 'pv-v', `<span class="pv-l warn">POR VENCER</span><b>${$$m(porV)}</b>`, 'Por vencer: mostrar lo que vence de mañana en adelante')}</div>
     <div class="pv-metas" role="group" aria-label="Apartados: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><div><span class="pv-l">Apartado diario <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><i aria-hidden="true"></i><div><span class="pv-l">Apartado semanal <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div></div>`;
+}
+function renderProvisional() {
+  const { base } = metasInicio();
+  $('#kpi-dash').innerHTML = inicioMosaicosHTML();
+  const F = state.provF;
   $('#kpi-dash').hidden = false;
   $('#list-caption').textContent = 'Inicio'; $('#list-count').textContent = '';
   /* Al entrar y sin mosaico encendido salen todos los pagos del mes; los mosaicos filtran. */
@@ -811,12 +817,6 @@ function provDiaHTML(dia, k, hoyDia) {
   return `<div class="pr-card${open ? ' open' : ''}${todos ? ' hecho' : ''}${dia === hoyDia ? ' hoy' : ''}" data-ref="${ref}">
     <button type="button" class="pr-head" data-action="pr-toggle" data-ref="${ref}" aria-expanded="${open}"><b class="pr-n">${dia}</b><span class="pr-dd">${DIAS[f.getDay()][0].toUpperCase() + DIAS[f.getDay()].slice(1)}</span><span class="pr-sub">${sub}</span><strong class="${tot ? '' : 'libre'}">${monto}</strong><span class="pr-chev">${CHEV}</span></button>${cuerpo}</div>`;
 }
-function provCifras(k) {
-  let objetivo = 0, hecho = 0; const n = nDiasMes();
-  for (let d = 1; d <= n; d++) { const x = provDia(k, d); objetivo += x.tot; hecho += x.hecho; }
-  return { objetivo, hecho };
-}
-const provTopHTML = (k, hoyDia) => { const { objetivo, hecho } = provCifras(k); return `<div class="pr-top"><div><span class="pv-l">${hoyDia ? 'HOY APARTAR' : 'A APARTAR'}</span><b id="pr-hoy">${fmtMoney(hoyDia ? provDia(k, hoyDia).tot : objetivo)}</b></div><i class="pr-div" aria-hidden="true"></i><div><span class="pv-l">APARTADO</span><b id="pr-hecho">${fmtMoney(hecho)} <small>de ${fmtMoney(objetivo)}</small></b></div></div>`; };
 /* Tabla de días del mes (la usan Provisión y Calendario). `abrir` = día que se despliega, p. ej. el que se toca en el calendario. */
 function provTablaHTML(abrir) {
   const { year, month } = state.month, k = pv.mesKey(year, month), n = nDiasMes();
@@ -829,15 +829,13 @@ function provTablaHTML(abrir) {
   return `<div class="pr-tabla"><div class="pr-dh"><span>FECHA</span><span>DÍA</span><span>PAGOS</span><span>MONTO</span></div>${dias.join('')}</div>`;
 }
 function renderProvision() {
-  const { year, month } = state.month, k = pv.mesKey(year, month);
-  const hoyDia = year === HOY.getFullYear() && month === HOY.getMonth() ? HOY.getDate() : 0;
-  $('#kpi-dash').hidden = true;
+  /* Arriba los mosaicos de Inicio, luego el calendario (sin su fila de mes) y la tabla de días. */
+  $('#kpi-dash').innerHTML = inicioMosaicosHTML(); $('#kpi-dash').hidden = false;
   $('#list-caption').textContent = 'Provisión'; $('#list-count').textContent = '';
-  const tabla = provTablaHTML();
-  $('#list').innerHTML = `
-    <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
-    ${provTopHTML(k, hoyDia)}
-    ${tabla}`;
+  const base = monthItems(); calEscala(base);
+  const cal = calendarioHTML({ base, items: base }, calPie()).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
+  const abrir = state.calDia && state.calDia.slice(0, 7) === pv.mesKey(state.month.year, state.month.month) ? +state.calDia.slice(8) : 0;
+  $('#list').innerHTML = cal + provTablaHTML(abrir);
 }
 /* Repinta la pantalla que muestra la tabla de días. */
 const repintarProv = () => (state.view === 'calendario' ? renderCalendario() : renderProvision());
