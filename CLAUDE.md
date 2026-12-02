@@ -141,6 +141,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v317:** se **quita el domingo de reposición** (v315–v316): el domingo vuelve a ser libre y vacío, como antes de la v315.
 
+**v318:** **todos los números del calendario del mismo color**: se quitó el gris de los días sin pagos (`.cal-d.z`, tinta `--cal-zero-ink`) que los hacía ver más tenues que los demás. Ahora todos usan `--heat-ink`; las celdas con el azul apagado de $0 llevan la clase `cz` (la pone `celdaDia()`) y su número usa `--cal-zero-txt` (oscuro en claro = igual que el resto; claro en oscuro para que se lea).
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 

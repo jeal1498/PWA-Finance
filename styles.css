@@ -32,7 +32,7 @@
   --ink-2: #C9C9C2;
   --muted: #A3A3AD;
   --on-ink: #0C0C10;
-  --cal-zero: #1D2733; --cal-zero-ink: #7F90A4; --cal-off: #121217; --cal-off-ink: #51515B; --heat-ink: #0C0C10; --heat-ink-inv: #F4F4EF;
+  --cal-zero: #1D2733; --cal-zero-ink: #7F90A4; --cal-off: #121217; --cal-off-ink: #51515B; --heat-ink: #0C0C10; --heat-ink-inv: #F4F4EF; --cal-zero-txt: #E8EEF5;
   --accent: #F4F4EF;
   --on-accent: #0C0C10;
   --focus: #F4F4EF;
@@ -61,7 +61,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --cal-zero: #E3EAF1; --cal-zero-ink: #5E6B7A; --cal-off: #EDEDE8; --cal-off-ink: #A4A4AD;
+    --cal-zero: #E3EAF1; --cal-zero-ink: #5E6B7A; --cal-zero-txt: #0C0C10; --cal-off: #EDEDE8; --cal-off-ink: #A4A4AD;
     --bg: #F4F4EF;
     --surface: #FFFFFF;
     --surface-2: #ECECE6;
@@ -1394,12 +1394,12 @@ body[data-view="provisional"] .pv-ya.on { box-shadow: inset 0 0 0 2px var(--dang
 .cal-wd { background: none; }
 .cal-d { height: 52px; grid-template-rows: 26px 14px; border-radius: 11px; }
 .cal-grid.wk .cal-d { height: 60px; }
-.cal-d.z { color: var(--cal-zero-ink); }
-.cal-d.z .cal-n { color: var(--cal-zero-ink); }
 .cal-dots { display: none; }
 .cal-d.hoy::after { content: ""; position: absolute; top: -2px; right: -2px; bottom: -2px; left: -2px; width: auto; height: auto; margin: 0; border-radius: 13px; border: 2px solid var(--ink); background: none; pointer-events: none; }
 .cal-d.hoy .cal-n { background: none; color: inherit; }
 .cal-d[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tile), 0 0 0 4px var(--muted); }
+/* v318: todos los números del calendario del mismo color (el de las celdas de color); sobre el azul apagado ($0) va oscuro en claro y claro en oscuro. */
+.cal-d.cz, .cal-d.cz .cal-n, .cal-d.cz .cal-m { color: var(--cal-zero-txt); }
 .cal-f { background: var(--cal-off); color: var(--cal-off-ink); opacity: 1; border-radius: 11px; min-height: 52px; }
 .cal-tot { background: none; min-height: 52px; gap: 6px; }
 .cal-grid.wk .cal-tot { min-height: 60px; }

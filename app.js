@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v317';
+const APP_VERSION = 'v318';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -620,7 +620,8 @@ function celdaDia(iso, list, hoy, d, mo, wd = '', ap, col) {
   }
   /* General (v304): el número de la celda es lo que se debe apartar ese día (el mismo monto de su fila en Historial); el color y los puntos siguen siendo los de lo que vence. */
   if (ap !== undefined) { monto = ap > 0 ? (ap >= 10000 ? kilo(ap) : String(Math.round(ap))) : ''; if (ap > 0) aria += `, apartar ${fmtMoney(ap)}`; }
-  return `<button type="button" class="cal-d${est ? ' ' + est : ' z'}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${col || calColor(v)}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
+  const fondo = col || calColor(v);
+  return `<button type="button" class="cal-d${est ? ' ' + est : ' z'}${fondo === 'var(--cal-zero)' ? ' cz' : ''}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${fondo}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
 }
 /* Pie del calendario: leyenda de colores y selector Mes | Semana. */
 const calPie = () => '';  // v224: se quitó el pie (escala, Hoy y Mes | Semana)
