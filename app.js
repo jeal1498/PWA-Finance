@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v304';
+const APP_VERSION = 'v305';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -885,25 +885,28 @@ function provTablaHTML(abrir) {
   for (let d = 1; d <= n; d++) { const x = provDia(k, d); if (todos || x.cs.length) ds.push({ d, n: x.cs.length, tot: x.tot }); }
   const { col, asc } = state.provSort, key = col === 'pagos' ? 'n' : col === 'monto' ? 'tot' : 'd';
   ds.sort((a, b) => ((a[key] - b[key]) || (a.d - b.d)) * (asc ? 1 : -1));
-  ds.forEach(x => dias.push(provDiaHTML(x.d, k, hoyDia)));
-  if (!dias.length) return `<div class="empty"><strong>Sin pagos</strong>Enciende algún mosaico.</div>`;
-  return `<div class="pr-tabla"><div class="pr-dh g">${provHead([['fecha', 'FECHA'], ['pagos', 'PAGOS'], ['monto', 'MONTO']])}<span></span></div>${dias.join('')}${provResumen().pie}</div>`;
+  /* Día elegido en el calendario (v305): Historial solo muestra los movimientos de ese día, y sin el pie del mes (el día ya trae su Total). */
+  const sel = state.calDia && state.calDia.slice(0, 7) === k ? +state.calDia.slice(8) : 0;
+  (sel ? ds.filter(x => x.d === sel) : ds).forEach(x => dias.push(provDiaHTML(x.d, k, hoyDia)));
+  if (!dias.length) return sel ? `<div class="empty"><strong>Sin movimientos</strong>No hay movimientos ese día.</div>` : `<div class="empty"><strong>Sin pagos</strong>Enciende algún mosaico.</div>`;
+  return `<div class="pr-tabla"><div class="pr-dh g">${provHead([['fecha', 'FECHA'], ['pagos', 'PAGOS'], ['monto', 'MONTO']])}<span></span></div>${dias.join('')}${sel ? '' : provResumen().pie}</div>`;
 }
 /* Tabla en formato Inicio: un pago por fila con su estatus (−11 d atrasado, en 14 d por vencer); los mosaicos encendidos filtran. */
 /* Pagos que salen con los mosaicos encendidos y su monto (los usan el pie de Inicio y el de General): un pago sale por su saldo si Pendiente/Atrasados están
    encendidos, y por lo abonado si Pagado está encendido (también los abonos parciales). */
-function provResumen() {
+function provResumen(deDia = false) {
   const F = state.provF, { base } = metasInicio();
   const pendOn = m => m.pendiente > 0 && F.includes(daysFromToday(m.date) < 0 ? 'ya' : 'porvencer'), pagOn = m => F.includes('pagado') && m.abo > 0;
   const monto = m => pendOn(m) ? m.pendiente : m.abo;
-  const items = base.filter(m => pendOn(m) || pagOn(m));
+  /* deDia (Lista, v305): con un día elegido en el calendario solo salen los pagos que vencen ese día; el pie suma solo esos. */
+  const items = base.filter(m => (pendOn(m) || pagOn(m)) && (!deDia || !state.calDia || m.fecha === state.calDia));
   return { base, pendOn, monto, items, pie: `<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · ${items.some(pendOn) ? 'por pagar' : 'pagado'}</span><b>${fmtMoney(items.reduce((t, m) => t + monto(m), 0))}</b></div>` };
 }
 function provInicioHTML() {
-  const { base, pendOn, monto, items: sinOrden, pie } = provResumen();
+  const { base, pendOn, monto, items: sinOrden, pie } = provResumen(true);
   const { col, asc } = state.provSort, val = m => col === 'monto' ? monto(m) : col === 'concepto' ? 0 : +m.date;
   const items = sinOrden.slice().sort((a, b) => ((col === 'concepto' ? a.conc.localeCompare(b.conc, 'es') : val(a) - val(b)) || a.date - b.date || String(a.id).localeCompare(String(b.id))) * (asc ? 1 : -1));
-  if (!items.length) return `<div class="empty"><strong>Sin pagos</strong>${base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
+  if (!items.length) return `<div class="empty"><strong>Sin pagos</strong>${state.calDia ? 'No hay pagos para ese día.' : base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
   /* Palomita en lugar del lápiz (v301): igual que la de General, registra un abono por el saldo (hoy) y se puede quitar si salió de una palomita; los pagos liquidados
      por otro lado (detalle del pago) salen palomeados y fijos. Para editar, se toca la fila (el detalle trae el lápiz). */
   const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
@@ -930,8 +933,7 @@ function renderProvision() {
   const base = monthItems(); calEscala(base);
   provPlan = calcularPlan(); provPagados = calcularPagados();  /* el calendario muestra lo que se aparta cada día */
   const cal = calendarioHTML({ base, items: base }, calPie(), state.provCorto, true).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
-  const abrir = state.calDia && state.calDia.slice(0, 7) === pv.mesKey(state.month.year, state.month.month) ? +state.calDia.slice(8) : 0;
-  $('#list').innerHTML = cal + provSeccionHTML(abrir);
+  $('#list').innerHTML = cal + provSeccionHTML(0);
   uiGuardar();
 }
 /* Repinta la pantalla que muestra la tabla de días. */
@@ -2525,11 +2527,14 @@ document.addEventListener('click', async e => {
     case 'cal-hoy': state.month = { year: HOY.getFullYear(), month: HOY.getMonth() }; state.provOff = 0; state.calDia = toISO(HOY); render(); break;
     case 'prov-sem': state.provOff += Number(t.dataset.d); state.calDia = ''; render(); break;
     case 'cal-dia': {
-      const ya = state.calDia === t.dataset.dia;
-      state.calDia = ya ? '' : t.dataset.dia;
-      /* General: tocar un día despliega ese día en la tabla Historial (desde Lista se pasa a Historial); tocarlo otra vez lo pliega. */
-      if (state.view === 'provision' && t.dataset.dia) { if (ya) provAbierto.delete('d:' + +t.dataset.dia.slice(8)); else state.provTab = 'general'; }
-      render(); const c = state.calDia && $(`.pr-card[data-ref="d:${+state.calDia.slice(8)}"]`); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; }
+      /* General (v305): el día elegido filtra las dos tablas (Historial: solo ese día, desplegado; Lista: solo los pagos que vencen ese día); tocarlo otra vez quita el filtro. */
+      state.calDia = state.calDia === t.dataset.dia ? '' : t.dataset.dia;
+      if (state.view === 'provision' && state.calDia) provAbierto.add('d:' + +state.calDia.slice(8));
+      render();
+      const c = state.calDia && ($(`.pr-card[data-ref="d:${+state.calDia.slice(8)}"]`) || $('.pr-tabla'));
+      if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      break;
+    }
     case 'shift-month': shiftMonth(Number(t.dataset.d)); break;
     case 'toggle-group': {
       const sec = t.closest('.group');
@@ -2753,7 +2758,6 @@ function uiGuardar() {
   if (Array.isArray(u.provF)) state.provF = u.provF.filter(x => ['pagado', 'porvencer', 'ya'].includes(x));
   if (u.provTab === 'inicio' || u.provTab === 'general') state.provTab = u.provTab;
   state.provCorto = !!u.provCorto; state.conceptosTodos = !!u.conceptosTodos;
-  if (typeof u.calDia === 'string') state.calDia = u.calDia;
   if (Array.isArray(u.abiertos) && typeof u.mes === 'string') { provIniciado = u.mes; u.abiertos.filter(x => /^d:\d+$/.test(x)).forEach(x => provAbierto.add(x)); }
 })();
 await absorberPlanes();
