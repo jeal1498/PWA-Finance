@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v318';
+const APP_VERSION = 'v319';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1642,6 +1642,8 @@ function renderPerfil() {
       <button type="button" class="aj-tile" data-action="share-month-pdf">${ajIc(AJ_ICONOS.PDF)}<span><b>Mes</b><small>PDF</small></span></button>
       <button type="button" class="aj-tile" data-action="fondo-apartar">${ajIc(AJ_ICONOS.PHONE)}<span><b>Fondo</b><small>Pantalla 9:16</small></span></button>
     </div>
+    <h2 class="perfil-h">Tema</h2>
+    ${temaHTML()}
     <h2 class="perfil-h">Datos</h2>
     <div class="aj-grp">
       ${ajFila('open-import', AJ_ICONOS.UP, 'Importar', 'JSON o CSV')}
@@ -2766,6 +2768,46 @@ renovar();
 setTimeout(revisarInvitaciones, 1500);
 refrescarPersonas();
 if (errLogin) toast('No se pudo iniciar sesión: ' + errLogin);
+/* Tema por horario (v319): sin activar, el tema sigue al teléfono (claro/oscuro automático). Con «Cambio por horario» el tema es oscuro entre «Oscuro desde» y «Claro desde»
+   y claro el resto del día. Como el CSS usa `@media (prefers-color-scheme: light)`, se fuerza cambiando el texto de esas reglas: `all` = claro, `not all` = oscuro,
+   el original = automático. */
+const TEMA_KEY = 'finanzas_tema_horario';
+const TEMA_BASE = { on: false, oscuro: '19:00', claro: '06:00' };
+function temaCfg() {
+  try { return { ...TEMA_BASE, ...JSON.parse(localStorage.getItem(TEMA_KEY)) }; } catch (e) { return { ...TEMA_BASE }; }
+}
+function temaGuardar(patch) { try { localStorage.setItem(TEMA_KEY, JSON.stringify({ ...temaCfg(), ...patch })); } catch (e) { /* sin almacenamiento */ } aplicarTema(); }
+function temaOscuroAhora(c, d = new Date()) {
+  const min = s => { const [h, m] = String(s).split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const n = d.getHours() * 60 + d.getMinutes(), osc = min(c.oscuro), cla = min(c.claro);
+  return osc === cla ? false : osc < cla ? n >= osc && n < cla : n >= osc || n < cla;
+}
+const temaOriginal = new WeakMap();
+function aplicarTema() {
+  const c = temaCfg(), modo = c.on ? (temaOscuroAhora(c) ? 'dark' : 'light') : 'auto';
+  for (const sh of document.styleSheets) {
+    let reglas; try { reglas = sh.cssRules; } catch (e) { continue; }
+    for (const r of reglas) {
+      if (r.type !== CSSRule.MEDIA_RULE) continue;
+      if (!temaOriginal.has(r)) temaOriginal.set(r, r.media.mediaText);
+      const orig = temaOriginal.get(r);
+      if (/prefers-color-scheme:\s*light/.test(orig)) r.media.mediaText = modo === 'auto' ? orig : modo === 'dark' ? 'not all' : 'all';
+    }
+  }
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (!m.dataset.orig) m.dataset.orig = m.content; m.content = modo === 'auto' ? m.dataset.orig : modo === 'dark' ? '#0C0C10' : '#F4F4EF'; });
+}
+function temaHTML() {
+  const c = temaCfg();
+  return `<div class="aj-grp aj-tema"><label class="aj-sw" for="tema-on"><span><b>Cambio por horario</b><small>${c.on ? 'Oscuro y claro a las horas que elijas' : 'Apagado: sigue el ajuste del teléfono'}</small></span><input type="checkbox" class="switch" id="tema-on" role="switch"${c.on ? ' checked' : ''}></label>${c.on ? `<div class="aj-hrs"><label for="tema-osc"><span>Oscuro desde</span><input type="time" id="tema-osc" value="${c.oscuro}"></label><label for="tema-cla"><span>Claro desde</span><input type="time" id="tema-cla" value="${c.claro}"></label></div>` : ''}</div>`;
+}
+aplicarTema();
+setInterval(aplicarTema, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) aplicarTema(); });
+$('#perfil').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'tema-on') { temaGuardar({ on: t.checked }); renderPerfil(); }
+  else if ((t.id === 'tema-osc' || t.id === 'tema-cla') && t.value) temaGuardar(t.id === 'tema-osc' ? { oscuro: t.value } : { claro: t.value });
+});
 $('#app-ver').textContent = `Finanzas ${APP_VERSION}`;
 /* Todo lo que se deja en pantalla se guarda y se recupera al recargar: mes, mosaicos encendidos, formato de la tabla, calendario contraído, días abiertos, día elegido y posición del scroll. */
 const KEY_UI = 'finanzas_ui', KEY_SCROLL = 'finanzas_scroll';

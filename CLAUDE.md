@@ -143,6 +143,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v318:** **todos los números del calendario del mismo color**: se quitó el gris de los días sin pagos (`.cal-d.z`, tinta `--cal-zero-ink`) que los hacía ver más tenues que los demás. Ahora todos usan `--heat-ink`; las celdas con el azul apagado de $0 llevan la clase `cz` (la pone `celdaDia()`) y su número usa `--cal-zero-txt` (oscuro en claro = igual que el resto; claro en oscuro para que se lea).
 
+**v319:** **tema por horario** (Ajustes → Tema → «Cambio por horario», apagado por defecto = sigue al teléfono como antes). Con él encendido el tema es **oscuro desde** una hora (19:00 por defecto) **hasta** otra (06:00) y claro el resto; se cambian las horas ahí mismo. Se guarda en `finanzas_tema_horario` (`{on, oscuro, claro}`). El CSS sigue siendo `@media (prefers-color-scheme: light)`, así que `aplicarTema()` fuerza el tema reescribiendo el `media.mediaText` de esas reglas (`all` = claro, `not all` = oscuro, original = automático) y los `theme-color`; se revisa cada 30 s y al volver a la app.
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
