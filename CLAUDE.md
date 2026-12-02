@@ -139,9 +139,7 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 **v313:** las filas de «Por apartar» (`.pr-r`) quedan **centradas**: la pista de la rejilla medía 42 px en una fila de 36 (`grid-template-rows: minmax(0, 1fr)`) y el monto (`.pr-mw`, un `label`) heredaba un margen de 10px 0 4px (ahora `margin: 0`, `align-items: center`).
 **v314:** las filas de «Por apartar» (`.pr-tabla .pr-r`) llevan el **mismo formato que las de «Vencen»** (`.pr-ri`): sin el puntito (`.pr-f::before`), fecha a 12 px del borde, nombre en la misma columna y palomita de 20 px a 14 px del borde derecho.
 
-**v315:** **domingo de reposición**: el domingo ya no es libre si queda saldo en negativo de la semana anterior. `deudaDomingo()` lleva un saldo corrido sobre los días cerrados de lunes a sábado (no cuenta hoy): cada día suma meta − lo apartado/pagado, y lo que sobra de un día baja lo atrasado (mínimo 0). Si el domingo no lo cubre, lo que falta pasa al domingo siguiente; los días futuros se dan por cumplidos y  `calcularPlan()` usa esa deuda como cupo del domingo (con 0 sigue libre) y el calendario de General colorea el domingo contra su deuda (`calGenerado()` ya no recibe `domingo`).
-
-**v316:** `deudaDomingo()` ya **no arrastra semanas anteriores**: solo cuentan los días cerrados desde el lunes de la semana de hoy (y no antes del primer abono). El domingo que no se cubre sigue pasando al siguiente.
+**v317:** se **quita el domingo de reposición** (v315–v316): el domingo vuelve a ser libre y vacío, como antes de la v315.
 
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.

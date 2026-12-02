@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v316';
+const APP_VERSION = 'v317';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -600,9 +600,9 @@ function calColor(v) {
   return `rgb(${a.map((x, j) => Math.round(x + (c[j] - x) * k)).join(',')})`;
 }
 /* Color por lo generado (v310, General): lo apartado/pagado ese día contra la meta diaria. Meta cumplida = verde; hoy sin cumplir = ámbar (el día sigue);
-   día pasado: ≥ 70 % ámbar y por debajo rojo; días futuros = azul apagado. Domingo (v315): su meta es lo que quedó debiendo la semana (`deudaDomingo()`); sin deuda = azul apagado. */
-function calGenerado(iso, hecho, meta, hoy) {
-  if (!(meta > 0) || iso > hoy) return 'var(--cal-zero)';
+   día pasado: ≥ 70 % ámbar y por debajo rojo; días futuros y domingos sin movimiento = azul apagado. */
+function calGenerado(iso, hecho, meta, hoy, domingo) {
+  if (!(meta > 0) || iso > hoy || (domingo && !(hecho > 0))) return 'var(--cal-zero)';
   if (hecho >= meta) return 'rgb(98,196,128)';
   return iso === hoy || hecho / meta >= .7 ? 'rgb(248,184,72)' : 'rgb(222,52,62)';
 }
@@ -643,7 +643,7 @@ function calendarioHTML(b, pliegue = '', corto = false, apartar = false) {
     const d = i - offset + 1;
     if (d < 1) cells.push(`<span class="cal-f" aria-hidden="true">${diasAnt + d}</span>`);
     else if (d > n) cells.push(`<span class="cal-f" aria-hidden="true">${d - n}</span>`);
-    else { const iso = `${pre}-${String(d).padStart(2, '0')}`; const x = apartar ? provDia(pre, d) : null; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo, '', x ? x.tot : undefined, x ? calGenerado(iso, x.hecho, new Date(y, mo, d).getDay() === 0 ? deudaDomingo(new Date(y, mo, d), metaDia) : metaDia, hoy) : undefined)); }
+    else { const iso = `${pre}-${String(d).padStart(2, '0')}`; const x = apartar ? provDia(pre, d) : null; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo, '', x ? x.tot : undefined, x ? calGenerado(iso, x.hecho, metaDia, hoy, new Date(y, mo, d).getDay() === 0) : undefined)); }
   }
   /* Contraído: solo la semana en curso (la de hoy en el mes actual; la primera en otro mes). */
   if (corto) {
@@ -795,29 +795,6 @@ function provMarca(k, dia, id) {
   const x = pv.marca(prov, k, dia, id), m = movimientos.find(y => y.id === id);
   return x && m && (m.pagos || []).some(q => q.t === x.t) ? x : null;
 }
-/* Domingo de reposición (v315): el domingo se trabaja solo si queda saldo en negativo de la semana anterior (lunes a sábado ya cerrados, sin contar hoy).
-   Saldo corrido: cada día cerrado suma (meta − hecho) y lo que sobra de un día baja lo atrasado, sin pasar de 0. Si el domingo no lo cubre, lo que falta pasa al domingo
-   siguiente. Los días futuros se dan por cumplidos; solo cuentan los días desde el lunes de la semana en curso (nada de semanas anteriores). */
-function deudaDomingo(dom, meta) {
-  if (!(meta > 0)) return 0;
-  const hoyISO = toISO(HOY), hechos = new Map();
-  movimientos.forEach(m => (m.pagos || []).forEach(q => { const f = q.fecha || m.fecha; if (f && q.monto > 0) hechos.set(f, (hechos.get(f) || 0) + q.monto); }));
-  const primero = [...hechos.keys()].sort()[0];
-  if (!primero) return 0;
-  /* Solo cuenta desde el lunes de la semana de hoy (lo de semanas anteriores no se arrastra) y no antes del primer abono. */
-  const lunes = toISO(new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate() - HOY.getDay() + 1)), ini = primero > lunes ? primero : lunes;
-  const dia = (base, n) => toISO(new Date(base.getFullYear(), base.getMonth(), base.getDate() + n));
-  let carry = 0;
-  for (let w = 8; w >= 0; w--) {
-    const sd = new Date(dom.getFullYear(), dom.getMonth(), dom.getDate() - 7 * w);
-    let bal = carry;
-    for (let i = -6; i <= -1; i++) { const f = dia(sd, i); if (f < hoyISO && f >= ini) bal = Math.max(0, r2(bal + meta - (hechos.get(f) || 0))); }
-    if (!w) return bal;
-    const f = toISO(sd);
-    carry = f < hoyISO && f >= ini ? Math.max(0, r2(bal - (hechos.get(f) || 0))) : 0;
-  }
-  return 0;
-}
 function calcularPlan() {
   const { year, month } = state.month, n = nDiasMes(), k = pv.mesKey(year, month), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
   const plan = Array.from({ length: n + 1 }, () => []);
@@ -836,9 +813,8 @@ function calcularPlan() {
   items.sort((a, b) => a.m.date - b.m.date || a.total - b.total);
   items.forEach(x => { x.falta = x.total; });
   for (let d = ini; d <= n; d++) {
-    const esDom = new Date(year, month, d).getDay() === 0;
-    let cupo = esDom ? deudaDomingo(new Date(year, month, d), dia) : dia; const hechos = new Set();
-    if (esDom && cupo <= 0) continue;
+    if (new Date(year, month, d).getDay() === 0) continue;
+    let cupo = dia; const hechos = new Set();
     /* Primero lo fijo: lo ya marcado y lo que se cambió a mano. */
     items.forEach(x => {
       const mk = provMarca(k, d, x.m.id), man = pv.montoManual(prov, k, d, x.m.id);
