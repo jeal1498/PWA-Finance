@@ -1687,3 +1687,8 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
   .cal-tot b { font-size: clamp(13px, 3.4cqw, 22px); }
   body .cal-grid .cal-wd { font-size: clamp(10.5px, 2.9cqw, 16px); }
 }
+
+/* v313: filas de «Por apartar»: la fila de la rejilla medía 42 px dentro de una fila de 36 y el contenido quedaba ~4 px abajo; ahora la pista mide lo que la fila. */
+.pr-r { grid-template-rows: minmax(0, 1fr); }
+.pr-mw { align-items: center; margin: 0; }  /* un estilo general de label le daba margen 10px 0 4px */
+.pr-mw i, .pr-mi { line-height: 1; }

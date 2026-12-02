@@ -136,6 +136,7 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 **v310:** el **calendario de General** se colorea por **lo generado ese día** contra la meta diaria (`metasInicio(true).dia`), no por lo que vence (`calGenerado()`, usa `provDia(...).hecho`): meta cumplida verde; hoy sin cumplir ámbar; día pasado con ≥ 70 % ámbar y por debajo rojo; días futuros y domingos sin movimiento azul apagado. El calendario de Inicio conserva el mapa de calor por lo que vence.
 **v311:** los **números del calendario se adaptan al ancho** (tablet y escritorio): `.cal-grid` es contenedor (`container-type: inline-size`) y el número, el monto, los días de otros meses, los encabezados D L M y el total semanal usan `clamp(mínimo, N cqw, máximo)` al final de `styles.css`. El mínimo es el tamaño de antes (14 / 9.5 px), así que en el teléfono no cambia nada.
 **v312:** al tocar un día del calendario (`cal-dia`) **ya no se desliza la pantalla** hacia la tabla; solo se repinta (se quitó el `scrollIntoView`).
+**v313:** las filas de «Por apartar» (`.pr-r`) quedan **centradas**: la pista de la rejilla medía 42 px en una fila de 36 (`grid-template-rows: minmax(0, 1fr)`) y el monto (`.pr-mw`, un `label`) heredaba un margen de 10px 0 4px (ahora `margin: 0`, `align-items: center`).
 
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
