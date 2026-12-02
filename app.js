@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v303';
+const APP_VERSION = 'v304';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -603,7 +603,7 @@ function calColor(v) {
 const CAL_DIAS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const calTotal = (v, wd = '', max = 0) => `<span class="cal-tot${v ? '' : ' cero'}" aria-label="Total de la semana: ${v ? fmtMoney(v) : 'sin pagos'}">${wd}<b>${v ? kilo(v) : '—'}</b>${max && v ? `<em><s style="width:${Math.round(v / max * 100)}%"></s></em>` : ''}</span>`;
 const kilo = n => n >= 1000 ? `${String(Math.round(n / 100) / 10).replace(/\.0$/, '')}k` : String(Math.round(n));
-function celdaDia(iso, list, hoy, d, mo, wd = '') {
+function celdaDia(iso, list, hoy, d, mo, wd = '', ap) {
   let est = '', monto = '', aria = '', dots = '', v = 0;
   if (list.length) {
     est = DOT[list.map(m => m.estado).sort((a, c) => DOT_RANK[a] - DOT_RANK[c])[0]];
@@ -612,13 +612,15 @@ function celdaDia(iso, list, hoy, d, mo, wd = '') {
     dots = list.slice(0, 3).map(m => `<i class="${DOT[m.estado]}"></i>`).join('');
     aria = `, ${plural(list.length, 'pago', 'pagos')}, ${pend > 0 ? 'pendiente ' + fmtMoney(pend) : 'pagado'}`;
   }
+  /* General (v304): el número de la celda es lo que se debe apartar ese día (el mismo monto de su fila en Historial); el color y los puntos siguen siendo los de lo que vence. */
+  if (ap !== undefined) { monto = ap > 0 ? (ap >= 10000 ? kilo(ap) : String(Math.round(ap))) : ''; if (ap > 0) aria += `, apartar ${fmtMoney(ap)}`; }
   return `<button type="button" class="cal-d${est ? ' ' + est : ' z'}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${calColor(v)}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
 }
 /* Pie del calendario: leyenda de colores y selector Mes | Semana. */
 const calPie = () => '';  // v224: se quitó el pie (escala, Hoy y Mes | Semana)
 /* Resumen de lo que muestra la tabla (un día, la semana o el mes). */
 const resumenCal = (titulo, list, conTodo) => `<div class="cal-sum"><div><b>${titulo}</b><small>${list.length ? plural(list.length, 'pago', 'pagos') : 'Sin pagos'}</small></div><div class="cal-sum-r"><span>Pendiente</span><b>${fmtMoney(sum(list, 'pendiente'))}</b>${conTodo ? '<button type="button" class="cal-todo" data-action="cal-dia" data-dia="">Todo el mes</button>' : ''}</div></div>`;
-function calendarioHTML(b, pliegue = '', corto = false) {
+function calendarioHTML(b, pliegue = '', corto = false, apartar = false) {
   const y = state.month.year, mo = state.month.month, pre = `${y}-${String(mo + 1).padStart(2, '0')}`;
   const porDia = new Map();
   b.base.filter(m => enMes(m.date)).forEach(m => (porDia.get(m.fecha) || porDia.set(m.fecha, []).get(m.fecha)).push(m));
@@ -635,7 +637,7 @@ function calendarioHTML(b, pliegue = '', corto = false) {
     const d = i - offset + 1;
     if (d < 1) cells.push(`<span class="cal-f" aria-hidden="true">${diasAnt + d}</span>`);
     else if (d > n) cells.push(`<span class="cal-f" aria-hidden="true">${d - n}</span>`);
-    else { const iso = `${pre}-${String(d).padStart(2, '0')}`; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo)); }
+    else { const iso = `${pre}-${String(d).padStart(2, '0')}`; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo, '', apartar ? provDia(pre, d).tot : undefined)); }
   }
   /* Contraído: solo la semana en curso (la de hoy en el mes actual; la primera en otro mes). */
   if (corto) {
@@ -926,7 +928,8 @@ function renderProvision() {
   $('#kpi-dash').innerHTML = inicioMosaicosHTML(); $('#kpi-dash').hidden = false;
   $('#list-caption').textContent = 'General'; $('#list-count').textContent = '';
   const base = monthItems(); calEscala(base);
-  const cal = calendarioHTML({ base, items: base }, calPie(), state.provCorto).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
+  provPlan = calcularPlan(); provPagados = calcularPagados();  /* el calendario muestra lo que se aparta cada día */
+  const cal = calendarioHTML({ base, items: base }, calPie(), state.provCorto, true).replace(/^<div class="pv-head">[\s\S]*?<\/div>\s*/, '');
   const abrir = state.calDia && state.calDia.slice(0, 7) === pv.mesKey(state.month.year, state.month.month) ? +state.calDia.slice(8) : 0;
   $('#list').innerHTML = cal + provSeccionHTML(abrir);
   uiGuardar();
@@ -2521,7 +2524,12 @@ document.addEventListener('click', async e => {
     case 'cal-modo': state.provMes = t.dataset.m === 'mes'; state.calDia = ''; render(); break;
     case 'cal-hoy': state.month = { year: HOY.getFullYear(), month: HOY.getMonth() }; state.provOff = 0; state.calDia = toISO(HOY); render(); break;
     case 'prov-sem': state.provOff += Number(t.dataset.d); state.calDia = ''; render(); break;
-    case 'cal-dia': { state.calDia = state.calDia === t.dataset.dia ? '' : t.dataset.dia; render(); const c = state.calDia && $(`.pr-card[data-ref="d:${+state.calDia.slice(8)}"]`); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; }
+    case 'cal-dia': {
+      const ya = state.calDia === t.dataset.dia;
+      state.calDia = ya ? '' : t.dataset.dia;
+      /* General: tocar un día despliega ese día en la tabla Historial (desde Lista se pasa a Historial); tocarlo otra vez lo pliega. */
+      if (state.view === 'provision' && t.dataset.dia) { if (ya) provAbierto.delete('d:' + +t.dataset.dia.slice(8)); else state.provTab = 'general'; }
+      render(); const c = state.calDia && $(`.pr-card[data-ref="d:${+state.calDia.slice(8)}"]`); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; }
     case 'shift-month': shiftMonth(Number(t.dataset.d)); break;
     case 'toggle-group': {
       const sec = t.closest('.group');
