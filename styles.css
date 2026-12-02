@@ -1692,3 +1692,8 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pr-r { grid-template-rows: minmax(0, 1fr); }
 .pr-mw { align-items: center; margin: 0; }  /* un estilo general de label le daba margen 10px 0 4px */
 .pr-mw i, .pr-mi { line-height: 1; }
+
+/* v314: filas de «Por apartar» con el mismo formato que las de «Vencen»: sin puntito, fecha a 12 px del borde, palomita de 20 px a 14 px del borde derecho. */
+.pr-tabla .pr-r { grid-template-columns: 58px minmax(0, 1fr) auto 20px; padding: 0 14px 0 12px; }
+.pr-tabla .pr-r .pr-f::before { content: none; }
+.pr-tabla .pr-r .pr-ck { width: 20px; height: 20px; margin: 0; justify-self: end; }
