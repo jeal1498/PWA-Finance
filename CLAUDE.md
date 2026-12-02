@@ -112,6 +112,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v292:** en la tabla de días (General) los **pagos ya realizados no suman al monto del día** ni al «Total» de su desglose: solo cuenta lo que hay que apartar (`provDia()`, `provConceptosHTML()`); las filas pagadas se siguen mostrando atenuadas con su palomita.
 
+**v293:** el mosaico **Total es fijo**: la suma de los importes del mes (con Pagado y Pendiente encendidos o apagados da igual); solo el mosaico **Atrasados** le suma lo pendiente de meses anteriores cuando está encendido. **Diario y Semanal salen de ese Total** (`metasInicio(true)`: cada pago del mes por su importe en su fecha, más los atrasados anteriores si Atrasados está encendido). Pagado y Pendiente solo filtran la tabla.
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
