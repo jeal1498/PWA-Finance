@@ -116,6 +116,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v294: filtros de la tabla de días** (`provDia()`): cada fila es del grupo **pagado** (abono registrado o palomita), **atrasado** (hoy o antes) o **por vencer**, y cada mosaico muestra solo su grupo: **Pendiente** = lo que falta, **Pagado** = lo abonado (suma igual que el mosaico). El monto del día es lo pendiente a la vista; si no hay, lo pagado.
 
+**v295:** con solo «Pagado» encendido, las filas marcadas con palomita ya salen (antes el plan descartaba el pago si su saldo estaba apagado y el Pagado de la tabla no cuadraba con el mosaico).
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
