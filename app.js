@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v309';
+const APP_VERSION = 'v310';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -599,10 +599,17 @@ function calColor(v) {
   const t = Math.sqrt(Math.min(1, v / hi)), i = Math.max(1, HEAT.findIndex(h => t <= h[0])), [t0, a] = HEAT[i - 1], [t1, c] = HEAT[i], k = (t - t0) / (t1 - t0);
   return `rgb(${a.map((x, j) => Math.round(x + (c[j] - x) * k)).join(',')})`;
 }
+/* Color por lo generado (v310, General): lo apartado/pagado ese día contra la meta diaria. Meta cumplida = verde; hoy sin cumplir = ámbar (el día sigue);
+   día pasado: ≥ 70 % ámbar y por debajo rojo; días futuros y domingos sin movimiento = azul apagado. */
+function calGenerado(iso, hecho, meta, hoy, domingo) {
+  if (!(meta > 0) || iso > hoy || (domingo && !(hecho > 0))) return 'var(--cal-zero)';
+  if (hecho >= meta) return 'rgb(98,196,128)';
+  return iso === hoy || hecho / meta >= .7 ? 'rgb(248,184,72)' : 'rgb(222,52,62)';
+}
 const CAL_DIAS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const calTotal = (v, wd = '', max = 0) => `<span class="cal-tot${v ? '' : ' cero'}" aria-label="Total de la semana: ${v ? fmtMoney(v) : 'sin pagos'}">${wd}<b>${v ? kilo(v) : '—'}</b>${max && v ? `<em><s style="width:${Math.round(v / max * 100)}%"></s></em>` : ''}</span>`;
 const kilo = n => n >= 1000 ? `${String(Math.round(n / 100) / 10).replace(/\.0$/, '')}k` : String(Math.round(n));
-function celdaDia(iso, list, hoy, d, mo, wd = '', ap) {
+function celdaDia(iso, list, hoy, d, mo, wd = '', ap, col) {
   let est = '', monto = '', aria = '', dots = '', v = 0;
   if (list.length) {
     est = DOT[list.map(m => m.estado).sort((a, c) => DOT_RANK[a] - DOT_RANK[c])[0]];
@@ -613,7 +620,7 @@ function celdaDia(iso, list, hoy, d, mo, wd = '', ap) {
   }
   /* General (v304): el número de la celda es lo que se debe apartar ese día (el mismo monto de su fila en Historial); el color y los puntos siguen siendo los de lo que vence. */
   if (ap !== undefined) { monto = ap > 0 ? (ap >= 10000 ? kilo(ap) : String(Math.round(ap))) : ''; if (ap > 0) aria += `, apartar ${fmtMoney(ap)}`; }
-  return `<button type="button" class="cal-d${est ? ' ' + est : ' z'}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${calColor(v)}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
+  return `<button type="button" class="cal-d${est ? ' ' + est : ' z'}${iso === hoy ? ' hoy' : ''}" data-action="cal-dia" data-dia="${iso}" aria-pressed="${iso === state.calDia}" style="--c:${col || calColor(v)}" aria-label="${d} de ${MESES[mo].toLowerCase()}${aria}">${wd}<span class="cal-dots" aria-hidden="true">${dots}</span><span class="cal-n">${d}</span><span class="cal-m">${monto}</span></button>`;
 }
 /* Pie del calendario: leyenda de colores y selector Mes | Semana. */
 const calPie = () => '';  // v224: se quitó el pie (escala, Hoy y Mes | Semana)
@@ -623,7 +630,7 @@ function calendarioHTML(b, pliegue = '', corto = false, apartar = false) {
   const y = state.month.year, mo = state.month.month, pre = `${y}-${String(mo + 1).padStart(2, '0')}`;
   const porDia = new Map();
   b.base.filter(m => enMes(m.date)).forEach(m => (porDia.get(m.fecha) || porDia.set(m.fecha, []).get(m.fecha)).push(m));
-  const hoy = toISO(HOY);
+  const hoy = toISO(HOY), metaDia = apartar ? metasInicio(true).dia : 0;
   if (!state.calDia.startsWith(pre)) state.calDia = '';
   /* La semana empieza en domingo; la última columna suma lo que vence en esa semana (incluye días de los meses vecinos). */
   const offset = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate();
@@ -636,7 +643,7 @@ function calendarioHTML(b, pliegue = '', corto = false, apartar = false) {
     const d = i - offset + 1;
     if (d < 1) cells.push(`<span class="cal-f" aria-hidden="true">${diasAnt + d}</span>`);
     else if (d > n) cells.push(`<span class="cal-f" aria-hidden="true">${d - n}</span>`);
-    else { const iso = `${pre}-${String(d).padStart(2, '0')}`; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo, '', apartar ? provDia(pre, d).tot : undefined)); }
+    else { const iso = `${pre}-${String(d).padStart(2, '0')}`; const x = apartar ? provDia(pre, d) : null; cells.push(celdaDia(iso, porDia.get(iso) || [], hoy, d, mo, '', x ? x.tot : undefined, x ? calGenerado(iso, x.hecho, metaDia, hoy, new Date(y, mo, d).getDay() === 0) : undefined)); }
   }
   /* Contraído: solo la semana en curso (la de hoy en el mes actual; la primera en otro mes). */
   if (corto) {
