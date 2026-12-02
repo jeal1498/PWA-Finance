@@ -120,6 +120,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v296:** la tabla **Inicio** usa la misma lógica de grupos que General: un pago sale por su saldo si Pendiente/Atrasados están encendidos y por lo **abonado** si Pagado está encendido (incluye abonos parciales); el pie dice «por pagar» o «pagado» y suma lo mostrado.
 
+**v297:** **Diario y Semanal salen de la parte pendiente del Total** (lo pagado no hay que apartarlo) y **el mosaico Diario y el reparto de la tabla de días dan la misma cifra** (`itemsApartar()` compartido por `metasInicio(true)` y `calcularPlan()`): saldo del mes, más el de meses anteriores si Atrasados está encendido, más lo marcado de hoy en adelante. Los mosaicos Pagado/Pendiente ya no mueven Diario ni Semanal (solo filtran filas); Atrasados sí.
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
