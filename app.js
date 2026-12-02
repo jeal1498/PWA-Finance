@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v302';
+const APP_VERSION = 'v303';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -830,10 +830,10 @@ function calcularPagados() {
   const { year, month } = state.month, k = pv.mesKey(year, month), por = Array.from({ length: nDiasMes() + 1 }, () => []);
   /* Solo se omiten los abonos de palomita que el plan de ese día realmente muestra como fila marcada (en el mes actual el plan empieza hoy: las de días pasados no salen ahí y deben salir aquí). */
   const marcadas = new Set(pv.marcasDe(prov, k).filter(x => (provPlan[x.dia] || []).some(c => c.m.id === x.id)).map(x => x.t));
-  monthItems().forEach(m => (m.pagos || []).forEach(q => {
+  monthItems().forEach(m => (m.pagos || []).forEach((q, i) => {
     const f = q.fecha || m.fecha;
     if (!(q.monto > 0) || marcadas.has(q.t) || f.slice(0, 7) !== k) return;
-    por[+f.slice(8)].push({ m, parte: r2(q.monto), pagado: true });
+    por[+f.slice(8)].push({ m, parte: r2(q.monto), pagado: true, t: q.t, i });
   }));
   return por;
 }
@@ -851,11 +851,11 @@ function provDia(k, dia) {
 function provConceptosHTML(k, dia, cs, tot) {
   if (!cs.length) return '';
   const hoyISO = toISO(HOY);
-  return cs.map(({ m, parte, pagado }) => {
+  return cs.map(({ m, parte, pagado, t, i }) => {
     const on = !!pagado || !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO && !pagado;
     const pasado = state.month.year * 12 + state.month.month < HOY.getFullYear() * 12 + HOY.getMonth();
     const monto = on || pasado ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<label class="pr-mw"><i>$</i><input class="pr-mi" style="width:${String(parte).length + 0.4}ch" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}"></label>`;
-    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}<button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk"${pagado ? ' disabled' : ''} data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button></div>`;
+    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}${pagado ? `<button type="button" class="pr-ck" role="checkbox" aria-checked="true" data-action="pr-qa" data-id="${esc(m.id)}" data-t="${t || ''}" data-i="${i}" aria-label="Quitar abono de ${esc(m.conc)}"></button>` : `<button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button>`}</div>`;
   }).join('') + `<div class="pr-tot"><span>Total</span><b>${fmtMoney(tot)}</b></div>`;
 }
 function provDiaHTML(dia, k, hoyDia) {
@@ -908,7 +908,8 @@ function provInicioHTML() {
   const marcas = pv.marcasDe(prov, k).filter(x => provMarca(k, x.dia, x.id));
   const filas = items.map(m => {
     const mk = marcas.find(x => x.id === m.id), hecho = m.pendiente <= 0 || !!mk, dia = mk ? mk.dia : (diaHoy || m.date.getDate());
-    const ck = hecho && !mk ? `<span class="pr-ck" role="checkbox" aria-checked="true" aria-disabled="true" aria-label="${esc(m.conc)} pagado"></span>` : `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="${hecho}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${mk ? mk.monto : m.pendiente}" aria-label="${hecho ? 'Quitar abono de' : 'Marcar como pagado'} ${esc(m.conc)}"></span>`;
+    const quitable = hecho && !mk && (m.pagos || []).some(q => q.monto > 0);
+    const ck = hecho && !mk ? (quitable ? `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="true" data-action="pr-qa" data-id="${esc(m.id)}" aria-label="Quitar abono de ${esc(m.conc)}"></span>` : `<span class="pr-ck" role="checkbox" aria-checked="true" aria-disabled="true" aria-label="${esc(m.conc)} pagado"></span>`) : `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="${hecho}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${mk ? mk.monto : m.pendiente}" aria-label="${hecho ? 'Quitar abono de' : 'Marcar como pagado'} ${esc(m.conc)}"></span>`;
     const ok = !pendOn(m), d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
     return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
@@ -963,12 +964,48 @@ async function provMarcar(dia, id, monto) {
   if (!(await persist(m))) toast('No se pudo guardar en este dispositivo');
   render();
 }
+/* Quitar un abono que no salió de una palomita (se pagó por el detalle, etc.): la palomita de las dos tablas lo revoca. Con `t`/`i` (tabla General, una fila por abono)
+   quita ese abono; sin ellos (tabla Inicio, una fila por pago) quita el último abono del pago. Si el abono venía de una palomita, también se suelta su marca. */
+function provAbonoDe(m, t, i) {
+  const ps = m.pagos || [];
+  if (t) { const j = ps.findIndex(q => String(q.t) === t); if (j >= 0) return j; }
+  if (i != null && i !== '' && ps[+i]) return +i;
+  for (let j = ps.length - 1; j >= 0; j--) if (ps[j].monto > 0) return j;
+  return -1;
+}
+function provQuitarConfirmar(id, t, i) {
+  const m = movimientos.find(x => x.id === id);
+  if (!m) return;
+  const j = provAbonoDe(m, t, i);
+  if (j < 0) { toast('No hay abonos que quitar'); return; }
+  const q = m.pagos[j];
+  openSheet('Quitar abono', `<p class="note">Se quita el abono de <b>${esc(m.conc)}</b>.</p>
+    <p class="pr-conf">${fmtMoney(q.monto)}</p>
+    <div class="btn-row"><button type="button" class="btn btn-soft" data-action="close-sheet">Cancelar</button><button type="button" class="btn btn-danger" data-action="pr-qa-si" data-id="${esc(id)}" data-t="${q.t || ''}" data-i="${j}">Quitar abono</button></div>`);
+}
+async function provQuitar(id, t, i) {
+  const m = movimientos.find(x => x.id === id);
+  if (!m) return;
+  const j = provAbonoDe(m, t, i);
+  if (j < 0) return;
+  const [q] = m.pagos.splice(j, 1);
+  if (q.t) {
+    sync.marcarBorrado(`p:${q.t}`);
+    Object.keys(prov.marcas).forEach(k => pv.marcasDe(prov, k).filter(x => x.t === q.t).forEach(x => pv.ponerMarca(prov, k, x.dia, x.id, null)));
+  }
+  syncAbo(m);
+  provGuardar();
+  if (!(await persist(m))) toast('No se pudo guardar en este dispositivo');
+  render();
+}
 function provAccion(a, t) {
   const ref = t.dataset.ref, k = pv.mesKey(state.month.year, state.month.month);
   switch (a) {
     case 'pr-toggle': provAbierto.has(ref) ? provAbierto.delete(ref) : provAbierto.add(ref); repintarProv(); return;
     case 'pr-mk': provConfirmar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
     case 'pr-mk-si': closeSheet(); provMarcar(+t.dataset.dia, t.dataset.id, +t.dataset.monto); return;
+    case 'pr-qa': provQuitarConfirmar(t.dataset.id, t.dataset.t, t.dataset.i); return;
+    case 'pr-qa-si': closeSheet(); provQuitar(t.dataset.id, t.dataset.t, t.dataset.i); return;
     case 'pr-det': openDetail(t.dataset.id); return;
     case 'pr-edit': openForm(t.dataset.id); return;
   }
@@ -2446,7 +2483,7 @@ document.addEventListener('click', async e => {
     case 'cal-corto': state.provCorto = !state.provCorto; render(); break;
     case 'pr-sort': { const k = t.dataset.col, o = state.provSort; state.provSort = { col: k, asc: o.col === k ? !o.asc : false }; render(); break; }
     case 'pr-tab': state.provTab = t.dataset.tab === 'inicio' ? 'inicio' : 'general'; lsSet('finanzas_tabla', state.provTab); render(); break;
-    case 'pr-toggle': case 'pr-mk': case 'pr-mk-si': case 'pr-det': case 'pr-edit': provAccion(a, t); break;
+    case 'pr-toggle': case 'pr-mk': case 'pr-mk-si': case 'pr-qa': case 'pr-qa-si': case 'pr-det': case 'pr-edit': provAccion(a, t); break;
     case 'add': openRapido(); break;
     case 'r-cat': { const c = sheet.ctx; c.cat = t.dataset.cat; c.catElegida = true; pintarRapido(); break; }
     case 'r-catpanel': sheet.ctx.panel = !sheet.ctx.panel; pintarRapido(); break;
