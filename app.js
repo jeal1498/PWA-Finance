@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v296';
+const APP_VERSION = 'v297';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -678,11 +678,19 @@ function metasInicio(filtrado = false) {
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
   const F = state.provF, ini = Math.max(0, daysFromToday(iniMes));
   const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || F.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer')));
-  /* Con `filtrado` el Total es fijo (v293): el importe de los pagos del mes, y si Atrasados está encendido se suma lo pendiente de meses anteriores. Pagado y Pendiente no lo mueven. */
-  const vis = m => filtrado ? (m.date >= iniMes ? m.imp : F.includes('ya') ? m.pendiente : 0) : m.pendiente;
-  const items = (filtrado ? base : pendL).filter(m => vis(m) > 0), pendTot = sum(items.map(m => ({ v: vis(m) })), 'v');
-  const r = ritmoApartar(items.map(m => ({ off: Math.max(ini, daysFromToday(m.date)), monto: vis(m) })), ini, HOY);
+  /* `filtrado` (v297): Diario y Semanal salen del Total fijo pero solo de su parte pendiente (lo pagado no hay que apartarlo), igual que el reparto de la tabla de días
+     (`itemsApartar()`): el saldo del mes, más el de meses anteriores si Atrasados está encendido. Sin filtrar solo cuenta lo pendiente. */
+  const items = (filtrado ? itemsApartar(base, iniMes) : pendL.map(m => ({ m, total: m.pendiente }))).filter(x => x.total > 0), pendTot = sum(items.map(x => ({ v: x.total })), 'v');
+  const r = ritmoApartar(items.map(x => ({ off: Math.max(ini, daysFromToday(x.m.date)), monto: x.total })), ini, HOY);
   return { base, hayPrev, pendL, pendTot, nDias: r.nDias, nSem: r.nSem, dia: r.dia, sem: Math.min(pendTot, r.dia * 6) };
+}
+/* Pagos que entran al reparto del apartado: saldo de los del mes (y de meses anteriores si Atrasados está encendido), más lo ya marcado con palomita de hoy en adelante
+   (se suma de nuevo para que el reparto no cambie al marcar). */
+function itemsApartar(base, iniMes) {
+  const { year, month } = state.month, k = pv.mesKey(year, month), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
+  const ini = vis === cur ? HOY.getDate() : 1, marcas = new Map();
+  if (vis >= cur) pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
+  return base.map(m => ({ m, total: r2((m.date >= iniMes || state.provF.includes('ya') ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
 }
 /* Ritmo mínimo de apartado (v233): pagos [{off, monto}] con `off` = días desde `base` hasta su fecha; se aparta de lunes a sábado desde `ini`.
    Devuelve el diario (mayor de acumulado ÷ días de apartado hasta cada fecha), los días de apartado hasta el último pago y las semanas (días ÷ 6). */
@@ -791,14 +799,9 @@ function calcularPlan() {
     return plan;
   }
   const ini = vis === cur ? HOY.getDate() : 1, iniOff = Math.max(0, daysFromToday(new Date(year, month, 1)));
-  /* Lo marcado de hoy en adelante ya se abonó al pago; se suma de nuevo para que el plan no cambie al marcar. */
-  const marcas = new Map();
-  pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
-  /* El plan sigue a los mosaicos: lo pendiente de un grupo apagado no entra (lo ya liquidado siempre entra y se oculta por su fila). */
-  /* Lo marcado siempre se queda (es lo pagado); el saldo solo entra si su grupo está encendido. */
-  const items = metasInicio().base.map(m => ({ m, total: r2((m.pendiente <= 0 || state.provF.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer') ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
+  const items = itemsApartar(metasInicio().base, new Date(year, month, 1));
   if (!items.length) return plan;
-  const dia = ritmoApartar(items.map(x => ({ off: Math.max(iniOff, daysFromToday(x.m.date)), monto: x.total })), iniOff, HOY).dia;
+  const dia = metasInicio(true).dia;
   items.sort((a, b) => a.m.date - b.m.date || a.total - b.total);
   items.forEach(x => { x.falta = x.total; });
   for (let d = ini; d <= n; d++) {
