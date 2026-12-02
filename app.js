@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v315';
+const APP_VERSION = 'v316';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -797,13 +797,15 @@ function provMarca(k, dia, id) {
 }
 /* Domingo de reposición (v315): el domingo se trabaja solo si queda saldo en negativo de la semana anterior (lunes a sábado ya cerrados, sin contar hoy).
    Saldo corrido: cada día cerrado suma (meta − hecho) y lo que sobra de un día baja lo atrasado, sin pasar de 0. Si el domingo no lo cubre, lo que falta pasa al domingo
-   siguiente. Los días futuros se dan por cumplidos; se cuenta desde el primer abono registrado y hasta 8 semanas atrás. */
+   siguiente. Los días futuros se dan por cumplidos; solo cuentan los días desde el lunes de la semana en curso (nada de semanas anteriores). */
 function deudaDomingo(dom, meta) {
   if (!(meta > 0)) return 0;
   const hoyISO = toISO(HOY), hechos = new Map();
   movimientos.forEach(m => (m.pagos || []).forEach(q => { const f = q.fecha || m.fecha; if (f && q.monto > 0) hechos.set(f, (hechos.get(f) || 0) + q.monto); }));
-  const ini = [...hechos.keys()].sort()[0];
-  if (!ini) return 0;
+  const primero = [...hechos.keys()].sort()[0];
+  if (!primero) return 0;
+  /* Solo cuenta desde el lunes de la semana de hoy (lo de semanas anteriores no se arrastra) y no antes del primer abono. */
+  const lunes = toISO(new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate() - HOY.getDay() + 1)), ini = primero > lunes ? primero : lunes;
   const dia = (base, n) => toISO(new Date(base.getFullYear(), base.getMonth(), base.getDate() + n));
   let carry = 0;
   for (let w = 8; w >= 0; w--) {
