@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v297';
+const APP_VERSION = 'v298';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -402,12 +402,12 @@ function monthItems() {
   const pagos = movimientos.map(procesar).filter(m => enMes(m.date) || (isCurrentMonth() && m.estado === 'Vencido' && m.date < inicio));
   return pagos;
 }
-/* Mosaicos de Pagar: «Pagado» = con algún abono; «Pagar ya» = pendiente que venció o vence hoy; «Por vencer» = pendiente de mañana en adelante. */
+/* Mosaicos de Pagar: «Pagado» = con algún abono; «Pagar ya» = pendiente que ya venció (antes de hoy); «Por vencer» = pendiente de hoy en adelante. */
 function pasaFiltro(m, f) {
   const d = daysFromToday(m.date);
   if (f === 'pagado') return m.abo > 0;
-  if (f === 'vencido') return m.pendiente > 0 && d <= 0;
-  if (f === 'pendiente') return m.pendiente > 0 && d > 0;
+  if (f === 'vencido') return m.pendiente > 0 && d < 0;
+  if (f === 'pendiente') return m.pendiente > 0 && d >= 0;
   return m.estado.toLowerCase() === f;
 }
 
@@ -670,14 +670,14 @@ function diaHTML(b) {
    Día (v233): lo mínimo que hay que apartar cada día de apartado (lunes a sábado, domingo libre) para tener a tiempo cada pago:
    el mayor de «pendiente acumulado a esa fecha ÷ días de apartado hasta esa fecha» (desde hoy, o desde el 1.º si el mes es futuro; ese día incluido, mínimo 1).
    Semana: seis días de apartado (día × 6), nunca más que lo pendiente. */
-/* `filtrado`: el apartado se calcula sobre el mismo monto que muestra el Total: lo abonado si Pagado está encendido y el saldo de Atrasados (hoy o antes)
-   y de Pendiente (mañana en adelante) si están encendidos, cada pago en su fecha. Sin filtrar solo cuenta lo pendiente. */
+/* `filtrado`: el apartado se calcula sobre el mismo monto que muestra el Total: lo abonado si Pagado está encendido y el saldo de Atrasados (antes de hoy)
+   y de Pendiente (hoy en adelante) si están encendidos, cada pago en su fecha. Sin filtrar solo cuenta lo pendiente. */
 function metasInicio(filtrado = false) {
   const todosMes = monthItems(), iniMes = new Date(state.month.year, state.month.month, 1);
   const hayPrev = todosMes.some(m => m.estado === 'Vencido' && m.date < iniMes);
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
   const F = state.provF, ini = Math.max(0, daysFromToday(iniMes));
-  const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || F.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer')));
+  const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || F.includes(daysFromToday(m.date) < 0 ? 'ya' : 'porvencer')));
   /* `filtrado` (v297): Diario y Semanal salen del Total fijo pero solo de su parte pendiente (lo pagado no hay que apartarlo), igual que el reparto de la tabla de días
      (`itemsApartar()`): el saldo del mes, más el de meses anteriores si Atrasados está encendido. Sin filtrar solo cuenta lo pendiente. */
   const items = (filtrado ? itemsApartar(base, iniMes) : pendL.map(m => ({ m, total: m.pendiente }))).filter(x => x.total > 0), pendTot = sum(items.map(x => ({ v: x.total })), 'v');
@@ -707,8 +707,8 @@ function ritmoApartar(pagos, ini, base) {
 function inicioMosaicosHTML() {
   const { base, hayPrev, pendL, nDias, nSem, dia, sem } = metasInicio(true);
   const iniMes = new Date(state.month.year, state.month.month, 1), abo = sum(base, 'abo'), pend = sum(base, 'pendiente'), tot = sum(base.filter(m => m.date >= iniMes), 'imp');
-  const ya = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) <= 0);
-  const fut = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) > 0);
+  const ya = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) < 0);
+  const fut = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0);
   const nSemTxt = String(nSem).replace(/\.0$/, '');
   const $$m = n => fmtMoney(Math.round(n));
   /* Sin atrasados, ¡Pagar ya! se atenúa y no se puede encender; Pendiente enciende solo Por vencer. */
@@ -724,8 +724,8 @@ function inicioMosaicosHTML() {
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
     <div class="pv-mes pv-g3"><div class="pv-c pv-info" role="group" aria-label="Total del mes"><span class="pv-l">TOTAL</span><b>${$$m(totVis)}</b></div><div class="pv-c pv-dest" role="group" aria-label="Apartado diario: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><span class="pv-l">DIARIO <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><div class="pv-c" role="group" aria-label="Apartado semanal: ${nSemTxt} semanas de apartado"><span class="pv-l">SEMANAL <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div>${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar los pagos liquidados')}${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(porV)}</b>`, 'Pendiente: mostrar lo que vence de mañana en adelante')}<button type="button" class="pv-c danger${yaVacio ? ' vacio' : ''}" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button></div>`;
 }
-/* ¿Pasa el pago por el mosaico f? Los tres son excluyentes: Pagado = liquidado, Atrasados = con saldo de hoy o antes, Pendiente (porvencer) = con saldo de mañana en adelante. */
-function pasaMosaico(m, f) { const d = daysFromToday(m.date); return f === 'ya' ? m.pendiente > 0 && d <= 0 : f === 'pagado' ? m.pendiente <= 0 : f === 'porvencer' ? m.pendiente > 0 && d > 0 : true; }
+/* ¿Pasa el pago por el mosaico f? Los tres son excluyentes: Pagado = liquidado, Atrasados = con saldo de antes de hoy, Pendiente (porvencer) = con saldo de hoy en adelante. */
+function pasaMosaico(m, f) { const d = daysFromToday(m.date); return f === 'ya' ? m.pendiente > 0 && d < 0 : f === 'pagado' ? m.pendiente <= 0 : f === 'porvencer' ? m.pendiente > 0 && d >= 0 : true; }
 function renderProvisional() {
   const { base } = metasInicio();
   $('#kpi-dash').innerHTML = inicioMosaicosHTML();
@@ -838,11 +838,11 @@ function calcularPagados() {
 }
 /* Cifras de un día: total (a apartar + ya pagado), lo ya marcado o pagado y si todo está hecho. */
 function provDia(k, dia) {
-  /* Cada fila es de un grupo: pagado (abono registrado o palomita), atrasado (hoy o antes) o por vencer; los mosaicos encendidos muestran sus grupos.
+  /* Cada fila es de un grupo: pagado (abono registrado o palomita), atrasado (antes de hoy) o por vencer; los mosaicos encendidos muestran sus grupos.
      El monto del día es lo que falta por apartar; si no hay nada pendiente a la vista (p. ej. solo «Pagado»), es lo pagado. */
   const F = state.provF, hoyISO = toISO(HOY);
   const mk = c => !!c.pagado || !!provMarca(k, dia, c.m.id);
-  const grp = c => mk(c) ? 'pagado' : toISO(c.m.date) <= hoyISO ? 'ya' : 'porvencer';
+  const grp = c => mk(c) ? 'pagado' : toISO(c.m.date) < hoyISO ? 'ya' : 'porvencer';
   const cs = [...(provPlan[dia] || []), ...(provPagados[dia] || [])].filter(c => F.includes(grp(c)));
   const pend = r2(cs.filter(c => grp(c) !== 'pagado').reduce((t, c) => t + c.parte, 0)), pag = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
   return { cs, tot: pend || pag, hecho: pag, todos: cs.length > 0 && cs.every(mk) };
@@ -890,7 +890,7 @@ function provTablaHTML(abrir) {
 function provInicioHTML() {
   const F = state.provF, { base } = metasInicio();
   /* Igual que General: un pago sale por su saldo si Pendiente/Atrasados están encendidos, y por lo abonado si Pagado está encendido (también los abonos parciales). */
-  const pendOn = m => m.pendiente > 0 && F.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer'), pagOn = m => F.includes('pagado') && m.abo > 0;
+  const pendOn = m => m.pendiente > 0 && F.includes(daysFromToday(m.date) < 0 ? 'ya' : 'porvencer'), pagOn = m => F.includes('pagado') && m.abo > 0;
   const monto = m => pendOn(m) ? m.pendiente : m.abo;
   const { col, asc } = state.provSort, val = m => col === 'monto' ? monto(m) : col === 'concepto' ? 0 : +m.date;
   const items = base.filter(m => pendOn(m) || pagOn(m)).sort((a, b) => ((col === 'concepto' ? a.conc.localeCompare(b.conc, 'es') : val(a) - val(b)) || a.date - b.date || String(a.id).localeCompare(String(b.id))) * (asc ? 1 : -1));
@@ -1596,7 +1596,7 @@ const desglose = lista => plural(lista.length, 'pago', 'pagos');
 function datosFondoApartar() {
   const { base, dia, nDias, sem, nSem } = metasInicio();
   const tot = sum(base, 'imp'), pct = tot > 0 ? Math.round(base.reduce((t, m) => t + Math.min(m.abo, m.imp), 0) / tot * 100) : 0;
-  return { apartar: '1', label: 'APARTADO DIARIO', meta: dia, dias: nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), pct, porv: base.filter(m => m.pendiente > 0 && daysFromToday(m.date) > 0).length };
+  return { apartar: '1', label: 'APARTADO DIARIO', meta: dia, dias: nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), pct, porv: base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0).length };
 }
 
 
@@ -1999,8 +1999,8 @@ function kpiDashboard(base, todo = false, vis = base) {
   /* Mosaicos con todo el mes; Total y Por pagar siguen los filtros encendidos. */
   const totalAbo = sum(base, 'abo');
   let totalImp = sum(base, 'imp'), pend = sum(base, 'pendiente');
-  const yaL = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) <= 0);
-  const porVencerL = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) > 0);
+  const yaL = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) < 0);
+  const porVencerL = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0);
   const atrasado = sum(yaL, 'pendiente');
   const porVencer = sum(porVencerL, 'pendiente');
   /* Con filtros encendidos, Total y Por pagar suman exactamente los mosaicos encendidos (Pagado = abonado; los otros, lo que falta). */
