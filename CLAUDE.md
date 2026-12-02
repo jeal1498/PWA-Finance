@@ -118,6 +118,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v295:** con solo «Pagado» encendido, las filas marcadas con palomita ya salen (antes el plan descartaba el pago si su saldo estaba apagado y el Pagado de la tabla no cuadraba con el mosaico).
 
+**v296:** la tabla **Inicio** usa la misma lógica de grupos que General: un pago sale por su saldo si Pendiente/Atrasados están encendidos y por lo **abonado** si Pagado está encendido (incluye abonos parciales); el pie dice «por pagar» o «pagado» y suma lo mostrado.
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 

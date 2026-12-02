@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v295';
+const APP_VERSION = 'v296';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -886,15 +886,18 @@ function provTablaHTML(abrir) {
 /* Tabla en formato Inicio: un pago por fila con su estatus (−11 d atrasado, en 14 d por vencer); los mosaicos encendidos filtran. */
 function provInicioHTML() {
   const F = state.provF, { base } = metasInicio();
-  const { col, asc } = state.provSort, val = m => col === 'monto' ? (m.pendiente <= 0 ? m.imp : m.pendiente) : col === 'concepto' ? 0 : +m.date;
-  const items = base.filter(m => F.some(f => pasaMosaico(m, f))).sort((a, b) => ((col === 'concepto' ? a.conc.localeCompare(b.conc, 'es') : val(a) - val(b)) || a.date - b.date || String(a.id).localeCompare(String(b.id))) * (asc ? 1 : -1));
+  /* Igual que General: un pago sale por su saldo si Pendiente/Atrasados están encendidos, y por lo abonado si Pagado está encendido (también los abonos parciales). */
+  const pendOn = m => m.pendiente > 0 && F.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer'), pagOn = m => F.includes('pagado') && m.abo > 0;
+  const monto = m => pendOn(m) ? m.pendiente : m.abo;
+  const { col, asc } = state.provSort, val = m => col === 'monto' ? monto(m) : col === 'concepto' ? 0 : +m.date;
+  const items = base.filter(m => pendOn(m) || pagOn(m)).sort((a, b) => ((col === 'concepto' ? a.conc.localeCompare(b.conc, 'es') : val(a) - val(b)) || a.date - b.date || String(a.id).localeCompare(String(b.id))) * (asc ? 1 : -1));
   if (!items.length) return `<div class="empty"><strong>Sin pagos</strong>${base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
   const filas = items.map(m => {
-    const ok = m.pendiente <= 0, d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
+    const ok = !pendOn(m), d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
-    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(ok ? m.imp : m.pendiente)}</span><span class="pr-ed" role="button" tabindex="0" data-action="pr-edit" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.conc)}">${PENCIL_SVG}</span></button>`;
+    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span><span class="pr-ed" role="button" tabindex="0" data-action="pr-edit" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.conc)}">${PENCIL_SVG}</span></button>`;
   }).join('');
-  return `<div class="pr-tabla"><div class="pr-dh">${provHead([['fecha', 'FECHA'], ['concepto', 'CONCEPTO'], ['monto', 'MONTO']])}<span></span></div>${filas}<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · por pagar</span><b>${fmtMoney(sum(items, 'pendiente'))}</b></div></div>`;
+  return `<div class="pr-tabla"><div class="pr-dh">${provHead([['fecha', 'FECHA'], ['concepto', 'CONCEPTO'], ['monto', 'MONTO']])}<span></span></div>${filas}<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · ${items.some(pendOn) ? 'por pagar' : 'pagado'}</span><b>${fmtMoney(items.reduce((t, m) => t + monto(m), 0))}</b></div></div>`;
 }
 /* Interruptor Inicio | General arriba de la tabla. */
 function provSeccionHTML(abrir) {
