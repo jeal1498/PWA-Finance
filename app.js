@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v294';
+const APP_VERSION = 'v295';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -795,7 +795,8 @@ function calcularPlan() {
   const marcas = new Map();
   pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
   /* El plan sigue a los mosaicos: lo pendiente de un grupo apagado no entra (lo ya liquidado siempre entra y se oculta por su fila). */
-  const items = metasInicio().base.filter(m => m.pendiente <= 0 || state.provF.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer')).map(m => ({ m, total: r2(m.pendiente + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
+  /* Lo marcado siempre se queda (es lo pagado); el saldo solo entra si su grupo está encendido. */
+  const items = metasInicio().base.map(m => ({ m, total: r2((m.pendiente <= 0 || state.provF.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer') ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
   if (!items.length) return plan;
   const dia = ritmoApartar(items.map(x => ({ off: Math.max(iniOff, daysFromToday(x.m.date)), monto: x.total })), iniOff, HOY).dia;
   items.sort((a, b) => a.m.date - b.m.date || a.total - b.total);
