@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v291';
+const APP_VERSION = 'v292';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -836,7 +836,7 @@ function provDia(k, dia) {
   /* Los mosaicos filtran los conceptos de cada día. */
   const F = state.provF, plan = (provPlan[dia] || []).filter(c => F.some(f => pasaMosaico(c.m, f)));
   const cs = [...plan, ...(F.includes('pagado') ? provPagados[dia] || [] : [])], mk = c => !!c.pagado || !!provMarca(k, dia, c.m.id);
-  const tot = r2(cs.reduce((t, c) => t + c.parte, 0)), hecho = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
+  const tot = r2(cs.filter(c => !c.pagado).reduce((t, c) => t + c.parte, 0)), hecho = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
   return { cs, tot, hecho, todos: cs.length > 0 && cs.every(mk) };
 }
 function provConceptosHTML(k, dia, cs) {
@@ -847,7 +847,7 @@ function provConceptosHTML(k, dia, cs) {
     const pasado = state.month.year * 12 + state.month.month < HOY.getFullYear() * 12 + HOY.getMonth();
     const monto = on || pasado ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<label class="pr-mw"><i>$</i><input class="pr-mi" style="width:${String(parte).length + 0.4}ch" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}"></label>`;
     return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}<button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk"${pagado ? ' disabled' : ''} data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button></div>`;
-  }).join('') + `<div class="pr-tot"><span>Total</span><b>${fmtMoney(cs.reduce((t, c) => t + c.parte, 0))}</b></div>`;
+  }).join('') + `<div class="pr-tot"><span>Total</span><b>${fmtMoney(cs.filter(c => !c.pagado).reduce((t, c) => t + c.parte, 0))}</b></div>`;
 }
 function provDiaHTML(dia, k, hoyDia) {
   const { cs, tot, todos } = provDia(k, dia), ref = 'd:' + dia, open = provAbierto.has(ref), f = new Date(state.month.year, state.month.month, dia);
