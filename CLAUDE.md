@@ -149,6 +149,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v321:** en el **día elegido** de General todas las filas miden **36 px**: encabezado (`.pr-fl`, botón «Quitar filtro» de 28 px), títulos de bloque (`.pr-bn`), pagos (`.pr-ri`, `.pr-r`), avisos «Nada…» (`.pr-nada`) y pies (`.pr-pie`).
 
+**v322:** en el día elegido de General, «Por apartar (próximos)» es **una tabla aparte** (su propio `.pr-tabla`, con 8 px de separación) de la de «Vencen este día», que lleva el encabezado con «Quitar filtro».
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 

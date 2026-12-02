@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v321';
+const APP_VERSION = 'v322';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -944,6 +944,7 @@ function provDiaElegidoHTML(k, dia) {
   return `<div class="pr-tabla"><div class="pr-fl"><b>${DIAS[f.getDay()].slice(0, 3)} ${dia} ${MESES_CORTO[f.getMonth()]}</b><button type="button" data-action="cal-dia" data-dia="${state.calDia}">Quitar filtro</button></div>
     <div class="pr-bn"><span>${nombre}${v.n && v.nh === v.n ? ' · todo pagado' : ''}</span></div>${v.n ? v.filas : `<div class="pr-nada">Nada vence este día.</div>`}
     ${v.n ? `<div class="pr-pie cnt"><span>${v.nh}/${plural(v.n, 'pago', 'pagos')}</span><b>${fmtMoney(v.tot)}</b></div>` : ''}
+  </div><div class="pr-tabla">
     <div class="pr-bn"><span>Por apartar (próximos)</span><span>${x.cs.length ? `<b>${fmtMoney(x.tot)}</b>` : ''}</span></div>${aparta}
     ${x.cs.length ? `<div class="pr-pie cnt"><span>${x.nh}/${plural(x.cs.length, 'apartado', 'apartados')}</span><b>${fmtMoney(x.tot)}</b></div>` : ''}</div>`;
 }
