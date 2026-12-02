@@ -147,6 +147,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v320:** **filas alternadas** en las listas de General («Vencen» `.pr-ri` y «Por apartar» `.pr-r`): una fila sí y una no (la 2.ª, 4.ª…) lleva la clase `alt` con un gris muy tenue (6 % de `--ink-rgb` sobre `--tile`), igual en claro y oscuro. Las atrasadas (`.v`) conservan su tinte rojo. El conteo es por bloque.
 
+**v321:** en el **día elegido** de General todas las filas miden **36 px**: encabezado (`.pr-fl`, botón «Quitar filtro» de 28 px), títulos de bloque (`.pr-bn`), pagos (`.pr-ri`, `.pr-r`), avisos «Nada…» (`.pr-nada`) y pies (`.pr-pie`).
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
