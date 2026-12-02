@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v311';
+const APP_VERSION = 'v312';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -2552,9 +2552,7 @@ document.addEventListener('click', async e => {
     case 'cal-dia': {
       /* General (v306): el día elegido deja en la tabla única solo ese día (lo que vence y lo que se aparta); tocarlo otra vez, o «Quitar filtro», vuelve al mes. */
       state.calDia = state.calDia === t.dataset.dia ? '' : t.dataset.dia;
-      render();
-      const c = state.calDia && ($(`.pr-card[data-ref="d:${+state.calDia.slice(8)}"]`) || $('.pr-tabla'));
-      if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      render();  /* v312: sin deslizamiento automático al tocar un día */
       break;
     }
     case 'shift-month': shiftMonth(Number(t.dataset.d)); break;
