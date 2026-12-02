@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v300';
+const APP_VERSION = 'v301';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -902,10 +902,16 @@ function provInicioHTML() {
   const { col, asc } = state.provSort, val = m => col === 'monto' ? monto(m) : col === 'concepto' ? 0 : +m.date;
   const items = sinOrden.slice().sort((a, b) => ((col === 'concepto' ? a.conc.localeCompare(b.conc, 'es') : val(a) - val(b)) || a.date - b.date || String(a.id).localeCompare(String(b.id))) * (asc ? 1 : -1));
   if (!items.length) return `<div class="empty"><strong>Sin pagos</strong>${base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
+  /* Palomita en lugar del lápiz (v301): igual que la de General, registra un abono por el saldo (hoy) y se puede quitar si salió de una palomita; los pagos liquidados
+     por otro lado (detalle del pago) salen palomeados y fijos. Para editar, se toca la fila (el detalle trae el lápiz). */
+  const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
+  const marcas = pv.marcasDe(prov, k).filter(x => provMarca(k, x.dia, x.id));
   const filas = items.map(m => {
+    const mk = marcas.find(x => x.id === m.id), hecho = m.pendiente <= 0 || !!mk, dia = mk ? mk.dia : (diaHoy || m.date.getDate());
+    const ck = hecho && !mk ? `<span class="pr-ck" role="checkbox" aria-checked="true" aria-disabled="true" aria-label="${esc(m.conc)} pagado"></span>` : `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="${hecho}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${mk ? mk.monto : m.pendiente}" aria-label="${hecho ? 'Quitar abono de' : 'Marcar como pagado'} ${esc(m.conc)}"></span>`;
     const ok = !pendOn(m), d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
-    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span><span class="pr-ed" role="button" tabindex="0" data-action="pr-edit" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.conc)}">${PENCIL_SVG}</span></button>`;
+    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
   }).join('');
   return `<div class="pr-tabla"><div class="pr-dh">${provHead([['fecha', 'FECHA'], ['concepto', 'CONCEPTO'], ['monto', 'MONTO']])}<span></span></div>${filas}${pie}</div>`;
 }
