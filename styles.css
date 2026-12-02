@@ -1706,3 +1706,6 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .aj-hrs { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; border-top: 1px solid var(--line-2); background: var(--line-2); }
 .aj-hrs label { display: grid; gap: 4px; padding: 10px 16px; background: var(--surface); color: var(--muted); font-size: 12.5px; }
 .aj-hrs input { height: 38px; padding: 0 10px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+
+/* v320: filas alternadas en las listas de General (Vencen y Por apartar): las pares llevan un gris muy tenue (6 % de la tinta); las atrasadas conservan su tinte rojo. */
+.pr-ri.alt:not(.v), .pr-r.alt:not(.v) { background: color-mix(in srgb, rgb(var(--ink-rgb)) 6%, var(--tile)); }

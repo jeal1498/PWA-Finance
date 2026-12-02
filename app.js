@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v319';
+const APP_VERSION = 'v320';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -860,11 +860,11 @@ function provDia(k, dia, sin) {
 function provConceptosHTML(k, dia, cs, tot, sinTotal = false) {
   if (!cs.length) return '';
   const hoyISO = toISO(HOY);
-  return cs.map(({ m, parte, pagado, t, i }) => {
+  return cs.map(({ m, parte, pagado, t, i }, k2) => {
     const on = !!pagado || !!provMarca(k, dia, m.id), v = toISO(m.date) < hoyISO && !pagado;
     const pasado = state.month.year * 12 + state.month.month < HOY.getFullYear() * 12 + HOY.getMonth();
     const monto = on || pasado ? `<span class="pr-mo">${fmtMoney(parte)}</span>` : `<label class="pr-mw"><i>$</i><input class="pr-mi" style="width:${String(parte).length + 0.4}ch" data-pr="m" data-dia="${dia}" data-id="${esc(m.id)}" value="${parte}" inputmode="decimal" aria-label="Monto a apartar de ${esc(m.conc)}"></label>`;
-    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}${pagado ? `<button type="button" class="pr-ck" role="checkbox" aria-checked="true" data-action="pr-qa" data-id="${esc(m.id)}" data-t="${t || ''}" data-i="${i}" aria-label="Quitar abono de ${esc(m.conc)}"></button>` : `<button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button>`}</div>`;
+    return `<div class="pr-r${on ? ' on' : ''}${v ? ' v' : ''}${k2 % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><button type="button" class="pr-c" data-action="pr-det" data-id="${esc(m.id)}">${esc(m.conc)}</button>${monto}${pagado ? `<button type="button" class="pr-ck" role="checkbox" aria-checked="true" data-action="pr-qa" data-id="${esc(m.id)}" data-t="${t || ''}" data-i="${i}" aria-label="Quitar abono de ${esc(m.conc)}"></button>` : `<button type="button" class="pr-ck" role="checkbox" aria-checked="${on}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${parte}" aria-label="Marcar ${esc(m.conc)} como apartado"></button>`}</div>`;
   }).join('') + (sinTotal ? '' : `<div class="pr-tot"><span>Total</span><b>${fmtMoney(tot)}</b></div>`);
 }
 function provDiaHTML(dia, k, hoyDia) {
@@ -917,14 +917,14 @@ function provPagosHTML(deDia) {
   const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
   const marcas = pv.marcasDe(prov, k).filter(x => provMarca(k, x.dia, x.id));
   let nh = 0;
-  const filas = items.map(m => {
+  const filas = items.map((m, i) => {
     const mk = marcas.find(x => x.id === m.id), hecho = m.pendiente <= 0 || !!mk, dia = mk ? mk.dia : (diaHoy || m.date.getDate());
     if (hecho) nh++;
     const quitable = hecho && !mk && (m.pagos || []).some(q => q.monto > 0);
     const ck = hecho && !mk ? (quitable ? `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="true" data-action="pr-qa" data-id="${esc(m.id)}" aria-label="Quitar abono de ${esc(m.conc)}"></span>` : `<span class="pr-ck" role="checkbox" aria-checked="true" aria-disabled="true" aria-label="${esc(m.conc)} pagado"></span>`) : `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="${hecho}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${mk ? mk.monto : m.pendiente}" aria-label="${hecho ? 'Quitar abono de' : 'Marcar como pagado'} ${esc(m.conc)}"></span>`;
     const ok = !pendOn(m), d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
-    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
+    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}${i % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
   }).join('');
   return { base, filas, n: items.length, nh, ids: new Set(items.map(m => m.id)), tot: items.reduce((t, m) => t + monto(m), 0), pie };
 }
