@@ -122,6 +122,7 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v297:** **Diario y Semanal salen de la parte pendiente del Total** (lo pagado no hay que apartarlo) y **el mosaico Diario y el reparto de la tabla de días dan la misma cifra** (`itemsApartar()` compartido por `metasInicio(true)` y `calcularPlan()`): saldo del mes, más el de meses anteriores si Atrasados está encendido, más lo marcado de hoy en adelante. Los mosaicos Pagado/Pendiente ya no mueven Diario ni Semanal (solo filtran filas); Atrasados sí.
 **v298:** lo que vence **hoy** ya no cuenta como atrasado: **Atrasados** = con saldo de fecha anterior a hoy; **Pendiente / Por vencer** = con saldo de hoy en adelante (`pasaMosaico()`, `metasInicio()`, `inicioMosaicosHTML()`, `provInicioHTML()`, `kpiDashboard()`, `grp()` de la tabla de días, `pasaFiltro()`). Pagado no cambia.
+**v299:** en General (tabla de días) con solo **Pagado** encendido, los abonos hechos por palomita en días **anteriores a hoy** del mes actual ya salen (antes se omitían porque se suponía que el plan los mostraba, pero el plan del mes actual empieza hoy); `calcularPagados()` solo omite los abonos marcados que el plan de ese día sí muestra. Ahora General suma lo mismo que Inicio.
 
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.

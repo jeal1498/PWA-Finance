@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v298';
+const APP_VERSION = 'v299';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -828,7 +828,8 @@ function calcularPlan() {
 let provPagados = [];
 function calcularPagados() {
   const { year, month } = state.month, k = pv.mesKey(year, month), por = Array.from({ length: nDiasMes() + 1 }, () => []);
-  const marcadas = new Set(pv.marcasDe(prov, k).map(x => x.t));
+  /* Solo se omiten los abonos de palomita que el plan de ese día realmente muestra como fila marcada (en el mes actual el plan empieza hoy: las de días pasados no salen ahí y deben salir aquí). */
+  const marcadas = new Set(pv.marcasDe(prov, k).filter(x => (provPlan[x.dia] || []).some(c => c.m.id === x.id)).map(x => x.t));
   monthItems().forEach(m => (m.pagos || []).forEach(q => {
     const f = q.fecha || m.fecha;
     if (!(q.monto > 0) || marcadas.has(q.t) || f.slice(0, 7) !== k) return;
