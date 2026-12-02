@@ -1676,3 +1676,14 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pr-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
 .pr-sort.on { color: var(--ink); }
 .pr-sort i { font-style: normal; font-size: 8px; }
+
+/* v311: los números del calendario crecen con el ancho de la rejilla (en el teléfono quedan igual: 14 / 9.5 px). */
+@supports (container-type: inline-size) {
+  .cal-grid { container-type: inline-size; }
+  .cal-d, .cal-grid.wk .cal-d { grid-template-rows: clamp(22px, 6.1cqw, 40px) clamp(13px, 3.6cqw, 24px); }
+  .cal-n { width: clamp(24px, 6.7cqw, 44px); height: clamp(24px, 6.7cqw, 44px); font-size: clamp(14px, 3.9cqw, 26px); }
+  .cal-m { font-size: clamp(9.5px, 2.65cqw, 17px); line-height: clamp(13px, 3.6cqw, 24px); }
+  .cal-f { font-size: clamp(14px, 3.9cqw, 26px); }
+  .cal-tot b { font-size: clamp(13px, 3.4cqw, 22px); }
+  body .cal-grid .cal-wd { font-size: clamp(10.5px, 2.9cqw, 16px); }
+}
