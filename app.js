@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v306';
+const APP_VERSION = 'v307';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -899,10 +899,11 @@ function provResumen(deDia = false) {
   const items = base.filter(m => (pendOn(m) || pagOn(m)) && (!deDia || !state.calDia || m.fecha === state.calDia));
   return { base, pendOn, monto, items, pie: `<div class="pr-pie"><span>${plural(items.length, 'pago', 'pagos')} · ${items.some(pendOn) ? 'por pagar' : 'pagado'}</span><b>${fmtMoney(items.reduce((t, m) => t + monto(m), 0))}</b></div>` };
 }
-/* Pagos que vencen el día elegido (v306): sus filas con palomita, el número de pagos y lo que suman; van en el bloque «Vencen este día» de la tabla única. */
-function provVencenHTML() {
-  const { pendOn, monto, items: sinOrden } = provResumen(true);
-  const items = sinOrden.slice().sort((a, b) => (a.date - b.date) || String(a.id).localeCompare(String(b.id)));
+/* Filas de pagos con su palomita (formato Lista): los del mes entero con el orden de los encabezados (sin día elegido) o solo los que vencen el día elegido (bloque «Vencen este día»). */
+function provPagosHTML(deDia) {
+  const { base, pendOn, monto, items: sinOrden, pie } = provResumen(deDia);
+  const { col, asc } = state.provSort, val = m => col === 'monto' ? monto(m) : col === 'concepto' ? 0 : +m.date;
+  const items = sinOrden.slice().sort(deDia ? (a, b) => (a.date - b.date) || String(a.id).localeCompare(String(b.id)) : (a, b) => ((col === 'concepto' ? a.conc.localeCompare(b.conc, 'es') : val(a) - val(b)) || a.date - b.date || String(a.id).localeCompare(String(b.id))) * (asc ? 1 : -1));
   /* Palomita en lugar del lápiz (v301): igual que la de General, registra un abono por el saldo (hoy) y se puede quitar si salió de una palomita; los pagos liquidados
      por otro lado (detalle del pago) salen palomeados y fijos. Para editar, se toca la fila (el detalle trae el lápiz). */
   const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
@@ -915,11 +916,17 @@ function provVencenHTML() {
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
     return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
   }).join('');
-  return { filas, n: items.length, tot: items.reduce((t, m) => t + monto(m), 0) };
+  return { base, filas, n: items.length, tot: items.reduce((t, m) => t + monto(m), 0), pie };
 }
-/* Tabla única de General (v306): el mes por días; con un día elegido en el calendario, solo ese día en dos bloques (lo que vence y lo que se aparta). */
+/* Tabla en formato Lista (v307): un pago por fila con su estatus (−11 d atrasado, en 14 d por vencer); los mosaicos encendidos filtran. */
+function provListaHTML() {
+  const { base, filas, n, pie } = provPagosHTML(false);
+  if (!n) return `<div class="empty"><strong>Sin pagos</strong>${base.length ? 'Enciende algún mosaico.' : 'Anota un pago con el botón +.'}</div>`;
+  return `<div class="pr-tabla"><div class="pr-dh">${provHead([['fecha', 'FECHA'], ['concepto', 'CONCEPTO'], ['monto', 'MONTO']])}<span></span></div>${filas}${pie}</div>`;
+}
+/* Tabla única de General (v306): el mes en formato Lista (v307); con un día elegido en el calendario, solo ese día en dos bloques (lo que vence y lo que se aparta). */
 function provDiaElegidoHTML(k, dia) {
-  const f = new Date(state.month.year, state.month.month, dia), v = provVencenHTML(), x = provDia(k, dia);
+  const f = new Date(state.month.year, state.month.month, dia), v = provPagosHTML(true), x = provDia(k, dia);
   const aparta = x.cs.length ? `<div class="pr-card open"><div class="pr-body">${provConceptosHTML(k, dia, x.cs, x.tot, true)}</div></div>` : `<div class="pr-nada">Nada que apartar este día.</div>`;
   return `<div class="pr-tabla"><div class="pr-fl"><b>${DIAS[f.getDay()].slice(0, 3)} ${dia} ${MESES_CORTO[f.getMonth()]}</b><button type="button" data-action="cal-dia" data-dia="${state.calDia}">Quitar filtro</button></div>
     <div class="pr-bn"><span>Vencen este día</span><span>${v.n ? `${plural(v.n, 'pago', 'pagos')} · <b>${fmtMoney(v.tot)}</b>` : ''}</span></div>${v.n ? v.filas : `<div class="pr-nada">Nada vence este día.</div>`}
@@ -928,7 +935,7 @@ function provDiaElegidoHTML(k, dia) {
 }
 function provUnificadaHTML() {
   const k = pv.mesKey(state.month.year, state.month.month), sel = state.calDia && state.calDia.slice(0, 7) === k ? +state.calDia.slice(8) : 0;
-  return sel ? provDiaElegidoHTML(k, sel) : provTablaHTML(0);
+  return sel ? provDiaElegidoHTML(k, sel) : provListaHTML();
 }
 function renderProvision() {
   /* Arriba los mosaicos de Inicio, luego el calendario (sin su fila de mes) y la tabla de días. */
