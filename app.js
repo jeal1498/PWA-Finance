@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v292';
+const APP_VERSION = 'v293';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -678,7 +678,8 @@ function metasInicio(filtrado = false) {
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
   const F = state.provF, ini = Math.max(0, daysFromToday(iniMes));
   const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || F.includes(daysFromToday(m.date) <= 0 ? 'ya' : 'porvencer')));
-  const vis = m => filtrado ? r2((F.includes('pagado') ? m.abo : 0) + (pendL.includes(m) ? m.pendiente : 0)) : m.pendiente;
+  /* Con `filtrado` el Total es fijo (v293): el importe de los pagos del mes, y si Atrasados está encendido se suma lo pendiente de meses anteriores. Pagado y Pendiente no lo mueven. */
+  const vis = m => filtrado ? (m.date >= iniMes ? m.imp : F.includes('ya') ? m.pendiente : 0) : m.pendiente;
   const items = (filtrado ? base : pendL).filter(m => vis(m) > 0), pendTot = sum(items.map(m => ({ v: vis(m) })), 'v');
   const r = ritmoApartar(items.map(m => ({ off: Math.max(ini, daysFromToday(m.date)), monto: vis(m) })), ini, HOY);
   return { base, hayPrev, pendL, pendTot, nDias: r.nDias, nSem: r.nSem, dia: r.dia, sem: Math.min(pendTot, r.dia * 6) };
@@ -697,7 +698,7 @@ function ritmoApartar(pagos, ini, base) {
 /* Mosaicos de Inicio (fila de mes, Pagado | Pendiente | Total, Atrasados, Por vencer y Día | Semana); los usan Inicio y Provisión. */
 function inicioMosaicosHTML() {
   const { base, hayPrev, pendL, nDias, nSem, dia, sem } = metasInicio(true);
-  const abo = sum(base, 'abo'), pend = sum(base, 'pendiente'), tot = sum(base, 'imp');
+  const iniMes = new Date(state.month.year, state.month.month, 1), abo = sum(base, 'abo'), pend = sum(base, 'pendiente'), tot = sum(base.filter(m => m.date >= iniMes), 'imp');
   const ya = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) <= 0);
   const fut = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) > 0);
   const nSemTxt = String(nSem).replace(/\.0$/, '');
@@ -708,8 +709,8 @@ function inicioMosaicosHTML() {
   const F = state.provF, on = k => k === 'ya' ? F.includes('ya') && !yaVacio : k === 'pend' ? F.includes('porvencer') : F.includes(k);
   const btn = (k, cls, html, lab) => `<button type="button" class="${cls}" data-action="prov-f" data-f="${k}" aria-pressed="${on(k)}" aria-label="${lab}">${html}</button>`;
   const porV = sum(fut, 'pendiente');
-  /* El Total resta lo que ocultan los mosaicos apagados: suma solo las cifras de Pagado, Pendiente y Atrasados que estén encendidos. */
-  const totVis = ['pagado', 'porvencer', 'ya'].every(x => F.includes(x)) ? tot : r2((F.includes('pagado') ? abo : 0) + (F.includes('porvencer') ? porV : 0) + (F.includes('ya') ? sum(ya, 'pendiente') : 0));
+  /* Total fijo (v293): los importes del mes; con Atrasados encendido se le suma lo pendiente de meses anteriores. Pagado y Pendiente no lo mueven. */
+  const totVis = r2(tot + (F.includes('ya') ? sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente') : 0));
   /* Pendiente es el «padre»: enciende Por vencer y ¡Pagar ya! juntos; cada uno se apaga solo. Pagado + Por vencer + ¡Pagar ya! = Total. Día y Semana solo cambian el monto. */
   return `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
