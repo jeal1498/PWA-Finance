@@ -114,6 +114,8 @@ Cuando el usuario pida totales, resúmenes o tablas de sus pagos, entregar así 
 
 **v293:** el mosaico **Total es fijo**: la suma de los importes del mes (con Pagado y Pendiente encendidos o apagados da igual); solo el mosaico **Atrasados** le suma lo pendiente de meses anteriores cuando está encendido. **Diario y Semanal salen de ese Total** (`metasInicio(true)`: cada pago del mes por su importe en su fecha, más los atrasados anteriores si Atrasados está encendido). Pagado y Pendiente solo filtran la tabla.
 
+**v294: filtros de la tabla de días** (`provDia()`): cada fila es del grupo **pagado** (abono registrado o palomita), **atrasado** (hoy o antes) o **por vencer**, y cada mosaico muestra solo su grupo: **Pendiente** = lo que falta, **Pagado** = lo abonado (suma igual que el mosaico). El monto del día es lo pendiente a la vista; si no hay, lo pagado.
+
 ## Memoria
 - La memoria del repo vive en [memory.md](memory.md): instrucciones y bitácoras que persisten entre sesiones (hoy, control de combustible). Léela al empezar y actualízala cuando cambie algo.
 
