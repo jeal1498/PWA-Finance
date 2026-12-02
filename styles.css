@@ -1624,6 +1624,9 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pr-ri.ok .pr-f, .pr-ri.ok .pr-cn, .pr-ri.ok .pr-mo { opacity: .5; }
 .pr-pie { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 16px; border-top: 1px solid var(--line); box-sizing: border-box; color: var(--muted); font-size: 14px; }
 .pr-pie b { color: var(--ink); font-size: 15px; font-weight: 800; }
+/* v308: pie de cada bloque del día elegido (hechos/total), con la tipografía de las franjas. */
+.pr-pie.cnt { color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.pr-pie.cnt b { font-size: 13px; letter-spacing: 0; }
 
 /* Confirmación de abono (v281). */
 .pr-conf { margin: 4px 0 6px; font-family: var(--font-title); font-weight: 800; font-size: 34px; letter-spacing: -.03em; text-align: center; }

@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v307';
+const APP_VERSION = 'v308';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -839,15 +839,15 @@ function calcularPagados() {
   return por;
 }
 /* Cifras de un día: total (a apartar + ya pagado), lo ya marcado o pagado y si todo está hecho. */
-function provDia(k, dia) {
+function provDia(k, dia, sin) {
   /* Cada fila es de un grupo: pagado (abono registrado o palomita), atrasado (antes de hoy) o por vencer; los mosaicos encendidos muestran sus grupos.
      El monto del día es lo que falta por apartar; si no hay nada pendiente a la vista (p. ej. solo «Pagado»), es lo pagado. */
   const F = state.provF, hoyISO = toISO(HOY);
   const mk = c => !!c.pagado || !!provMarca(k, dia, c.m.id);
   const grp = c => mk(c) ? 'pagado' : toISO(c.m.date) < hoyISO ? 'ya' : 'porvencer';
-  const cs = [...(provPlan[dia] || []), ...(provPagados[dia] || [])].filter(c => F.includes(grp(c)));
+  const cs = [...(provPlan[dia] || []), ...(provPagados[dia] || [])].filter(c => F.includes(grp(c)) && !(sin && sin.has(c.m.id)));
   const pend = r2(cs.filter(c => grp(c) !== 'pagado').reduce((t, c) => t + c.parte, 0)), pag = r2(cs.filter(mk).reduce((t, c) => t + c.parte, 0));
-  return { cs, tot: pend || pag, hecho: pag, todos: cs.length > 0 && cs.every(mk) };
+  return { cs, tot: pend || pag, hecho: pag, nh: cs.filter(mk).length, todos: cs.length > 0 && cs.every(mk) };
 }
 function provConceptosHTML(k, dia, cs, tot, sinTotal = false) {
   if (!cs.length) return '';
@@ -908,15 +908,17 @@ function provPagosHTML(deDia) {
      por otro lado (detalle del pago) salen palomeados y fijos. Para editar, se toca la fila (el detalle trae el lápiz). */
   const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
   const marcas = pv.marcasDe(prov, k).filter(x => provMarca(k, x.dia, x.id));
+  let nh = 0;
   const filas = items.map(m => {
     const mk = marcas.find(x => x.id === m.id), hecho = m.pendiente <= 0 || !!mk, dia = mk ? mk.dia : (diaHoy || m.date.getDate());
+    if (hecho) nh++;
     const quitable = hecho && !mk && (m.pagos || []).some(q => q.monto > 0);
     const ck = hecho && !mk ? (quitable ? `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="true" data-action="pr-qa" data-id="${esc(m.id)}" aria-label="Quitar abono de ${esc(m.conc)}"></span>` : `<span class="pr-ck" role="checkbox" aria-checked="true" aria-disabled="true" aria-label="${esc(m.conc)} pagado"></span>`) : `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="${hecho}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${mk ? mk.monto : m.pendiente}" aria-label="${hecho ? 'Quitar abono de' : 'Marcar como pagado'} ${esc(m.conc)}"></span>`;
     const ok = !pendOn(m), d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
     return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
   }).join('');
-  return { base, filas, n: items.length, tot: items.reduce((t, m) => t + monto(m), 0), pie };
+  return { base, filas, n: items.length, nh, ids: new Set(items.map(m => m.id)), tot: items.reduce((t, m) => t + monto(m), 0), pie };
 }
 /* Tabla en formato Lista (v307): un pago por fila con su estatus (−11 d atrasado, en 14 d por vencer); los mosaicos encendidos filtran. */
 function provListaHTML() {
@@ -926,12 +928,16 @@ function provListaHTML() {
 }
 /* Tabla única de General (v306): el mes en formato Lista (v307); con un día elegido en el calendario, solo ese día en dos bloques (lo que vence y lo que se aparta). */
 function provDiaElegidoHTML(k, dia) {
-  const f = new Date(state.month.year, state.month.month, dia), v = provPagosHTML(true), x = provDia(k, dia);
-  const aparta = x.cs.length ? `<div class="pr-card open"><div class="pr-body">${provConceptosHTML(k, dia, x.cs, x.tot, true)}</div></div>` : `<div class="pr-nada">Nada que apartar este día.</div>`;
+  /* v308: sin duplicados. «Hoy / Vencen este día» trae los pagos que vencen ese día; «Por apartar (próximos)» trae solo lo demás (lo ya mostrado arriba no se repite).
+     Cada bloque cierra con su conteo (hechos/total) y su monto. */
+  const f = new Date(state.month.year, state.month.month, dia), v = provPagosHTML(true), x = provDia(k, dia, v.ids);
+  const nombre = state.calDia === toISO(HOY) ? 'Hoy' : 'Vencen este día';
+  const aparta = x.cs.length ? `<div class="pr-card open"><div class="pr-body">${provConceptosHTML(k, dia, x.cs, x.tot, true)}</div></div>` : `<div class="pr-nada">Nada más por apartar este día.</div>`;
   return `<div class="pr-tabla"><div class="pr-fl"><b>${DIAS[f.getDay()].slice(0, 3)} ${dia} ${MESES_CORTO[f.getMonth()]}</b><button type="button" data-action="cal-dia" data-dia="${state.calDia}">Quitar filtro</button></div>
-    <div class="pr-bn"><span>Vencen este día</span><span>${v.n ? `${plural(v.n, 'pago', 'pagos')} · <b>${fmtMoney(v.tot)}</b>` : ''}</span></div>${v.n ? v.filas : `<div class="pr-nada">Nada vence este día.</div>`}
-    <div class="pr-bn"><span>Apartar este día</span><span>${x.cs.length ? `<b>${fmtMoney(x.tot)}</b>` : ''}</span></div>${aparta}
-    ${x.cs.length ? `<div class="pr-pie"><span>${plural(x.cs.length, 'pago', 'pagos')} · ${x.todos ? 'pagado' : 'por apartar'}</span><b>${fmtMoney(x.tot)}</b></div>` : ''}</div>`;
+    <div class="pr-bn"><span>${nombre}${v.n && v.nh === v.n ? ' · todo pagado' : ''}</span></div>${v.n ? v.filas : `<div class="pr-nada">Nada vence este día.</div>`}
+    ${v.n ? `<div class="pr-pie cnt"><span>${v.nh}/${plural(v.n, 'pago', 'pagos')}</span><b>${fmtMoney(v.tot)}</b></div>` : ''}
+    <div class="pr-bn"><span>Por apartar (próximos)</span><span>${x.cs.length ? `<b>${fmtMoney(x.tot)}</b>` : ''}</span></div>${aparta}
+    ${x.cs.length ? `<div class="pr-pie cnt"><span>${x.nh}/${plural(x.cs.length, 'apartado', 'apartados')}</span><b>${fmtMoney(x.tot)}</b></div>` : ''}</div>`;
 }
 function provUnificadaHTML() {
   const k = pv.mesKey(state.month.year, state.month.month), sel = state.calDia && state.calDia.slice(0, 7) === k ? +state.calDia.slice(8) : 0;
