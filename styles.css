@@ -1596,9 +1596,12 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pv-g3 .pv-c.vacio b { font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0; }
 
 /* General (v280): interruptor Inicio | General bajo el calendario; ambas tablas con encabezado, filas y total de 36 px, en el formato de Inicio. */
-.pr-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 8px 0 0; border-radius: 14px; background: var(--tile); box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / .28); }
-.pr-sw button { height: 36px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; }
-.pr-sw button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+/* Tabla única (v306): día elegido con «Quitar filtro» y dos bloques (Vencen / Apartar). */
+.pr-fl { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px 0 14px; font-size: 15px; font-weight: 800; }
+.pr-fl button { height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--tile); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / .2); }
+.pr-bn { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 14px 0 12px; background: var(--tile-2); color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.pr-bn b { color: var(--ink); font-size: 13px; letter-spacing: 0; }
+.pr-nada { padding: 10px 14px; color: var(--muted); font-size: 13px; }
 .pr-tabla .pr-dh { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 6px; align-items: center; justify-content: stretch; height: 36px; padding: 0 14px 0 12px; background: var(--tile-2); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: var(--muted); }
 .pr-tabla .pr-dh span:first-child { text-align: left; }
 .pr-tabla .pr-dh span:last-child { text-align: right; grid-column: auto; }
