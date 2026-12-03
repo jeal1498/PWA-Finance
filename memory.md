@@ -13,6 +13,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 |---|---|---|---|---|
 | 2026-11-29 | 94316 | 16 | 12.11 | 194 |
 | 2026-11-30 | 94465 | 25 | 13 | 325 (NO lleno: se detuvo a los 25 L; km/L provisional 149 ÷ 25 = 6.0, no confiable) |
+| 2026-12-01 | 94613 | 25 | 13 | 325 (NO lleno; 148 km desde la carga anterior, no confiable) |
+| 2026-12-02 | 94740 (asumido: al cierre) | 25 | 13 | 325 (NO lleno; 127 km desde la anterior, no confiable) |
 
 ## Pagos mensuales de combustible y mantenimiento (2-dic-2026)
 - De dic 2026 a sep 2027 hay dos pagos por mes, categoría «🚗 Transporte», con vencimiento el **último día hábil** (lun–sáb):
@@ -49,6 +51,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 |---|---|---|---|---|
 | 2026-11-29 | ~3 | 794 | 194 | 24 % |
 | 2026-11-30 | 6:30 → 21:00 (174 km, ~14.5 h con pausas) | 1,198 (DiDi) | 325 cargados (~284 consumidos) | 27 % cargado / ~24 % consumido |
+| 2026-12-01 | 6:40 → 20:16 (13 h 36 min, 94495 → 94613 = 118 km) | 1,086 (DiDi 498 + Uber 588) | 325 | 30 % del total / 65 % de DiDi |
+| 2026-12-02 | cierre 21:00, 94613 → 94740 = 127 km | sin dato | 325 | sin dato |
 | 2026-11-30 | 6:30 → 12:00 (parcial, 5.5 h) | 437 − 50 café = 387 | — | 55 km (94321 → 94376), $70/h, $7.9/km |
 
 Corte 30-nov 17:40 (Cancún): odo 94461 (+140 km desde 94321; +145 desde la carga 94316), generado $1,200 (DiDi 887 + Uber 113 + viaje por fuera 200) ≈ $8.6/km; va a cargar GLP.
@@ -58,3 +62,5 @@ Cierre 30-nov: 21:00 con odo 94495 (turno 6:30 → 21:00, 174 km desde 94321; 30
 Corte 30-nov tras cargar (odo 94465, 25 L, $325): efectivo DiDi $480 + tarjeta DiDi $714 intacta = $1,194 disponible (sin los $200 por fuera). Generado DiDi hoy ≈ $1,142 (1,194 − 377 de ayer + 325 de gas) ≈ $7.9/km sobre ~144 km; gas consumido ≈ $235 (~21 %), carga de $325 = 28 %. Tanque ≈ 29–35 L de 57. Turno aún abierto (cierre máx. 9 pm).
 
 Inicio del turno 30-nov: odo 94321, GLP 2/4 de 57 L (~28 L).
+
+**Km promedio por turno (3-dic-2026):** ~140 km/día (30-nov 174, 1-dic 118, 2-dic 127; 419 km en 3 días), por debajo de los 150–190 km planeados. Zona horaria del usuario: Cancún (UTC−5), usar siempre la fecha local. Inicio 3-dic: 10:00 am, odo 94740.
