@@ -17,7 +17,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 ## Pagos mensuales de combustible y mantenimiento (2-dic-2026)
 - De dic 2026 a sep 2027 hay dos pagos por mes, categoría «🚗 Transporte», con vencimiento el **último día hábil** (lun–sáb):
   - **«Combustible»** = $325 × días hábiles del mes (reemplaza a «Combustible 1/3–3/3»).
-  - **«Apartado mantenimiento»** = $220 × días hábiles (bolsa intocable; abonar = apartar).
+  - **«Mantenimiento»** = $220 × días hábiles (bolsa intocable; abonar = apartar).
 - No son días hábiles: domingos, 25-dic-2026 y 1-ene-2027.
 - Base de mantenimiento: ~$1.10/km con ~200 km por día. Desglose diario: afinación y fluidos $70, llantas y frenos $80, reparaciones e imprevistos (incluye equipo GLP) $70.
 - Corte semanal: sábado. Si los km reales difieren, ajustar el monto de mantenimiento al cierre del mes.
