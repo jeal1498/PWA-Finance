@@ -4,7 +4,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 
 ## Combustible (GLP, Didi)
 - Rendimiento supuesto: 8 km/L (se corrige con la bitácora). Meta: gas ≤ 25 % de lo generado (tope 30 % en días flojos).
-- **Cada vez que el usuario reporte un pago de combustible**, preguntar odómetro, precio por litro y litros; agregar el renglón de abajo y responder km recorridos, km/L y costo por km contra la carga anterior. Registrar el pago en la app como «Combustible», categoría «🚗 Transporte», pagado, con el importe **redondeado** (copia de la nube del hogar, `copias`).
+- **Cada vez que el usuario reporte un pago de combustible**, preguntar odómetro, precio por litro y litros; agregar el renglón de abajo y responder km recorridos, km/L y costo por km contra la carga anterior. Registrar la carga en la app como **abono al pago «Combustible» del mes en curso** (no como pago aparte), con el importe **redondeado** (copia de la nube del hogar, `copias`); ver «Pagos mensuales».
 - **Al cierre de cada turno**, con lo generado: carga = 20–25 % de lo generado, sin pasar de los litros que necesita el siguiente turno (km esperados ÷ km/L); el resto se aparta para pagos. Responder corto: litros, monto y cuánto queda para apartar.
 - Rendimiento real = (odómetro de la carga siguiente − odómetro de esta) ÷ litros de la carga siguiente (mismo nivel de llenado).
 
@@ -13,6 +13,15 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 |---|---|---|---|---|
 | 2026-11-29 | 94316 | 16 | 12.11 | 194 |
 | 2026-11-30 | 94465 | 25 | 13 | 325 (NO lleno: se detuvo a los 25 L; km/L provisional 149 ÷ 25 = 6.0, no confiable) |
+
+## Pagos mensuales de combustible y mantenimiento (2-dic-2026)
+- De dic 2026 a sep 2027 hay dos pagos por mes, categoría «🚗 Transporte», con vencimiento el **último día hábil** (lun–sáb):
+  - **«Combustible»** = $325 × días hábiles del mes (reemplaza a «Combustible 1/3–3/3»).
+  - **«Apartado mantenimiento»** = $220 × días hábiles (bolsa intocable; abonar = apartar).
+- No son días hábiles: domingos, 25-dic-2026 y 1-ene-2027.
+- Base de mantenimiento: ~$1.10/km con ~200 km por día. Desglose diario: afinación y fluidos $70, llantas y frenos $80, reparaciones e imprevistos (incluye equipo GLP) $70.
+- Corte semanal: sábado. Si los km reales difieren, ajustar el monto de mantenimiento al cierre del mes.
+- Datos móviles: se quedan en su pago mensual «Saldo», sin apartado aparte.
 
 ## Dónde dispersar lo que sobra
 - Cuando el usuario diga cuánto dinero le sobró (después del gas), **sugerir a qué pagos mandarlo, con lógica**, mirando sus pagos pendientes (copia de la nube del hogar). No esperar que cubra todo: a veces trabaja pocas horas.
