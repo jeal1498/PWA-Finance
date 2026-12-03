@@ -51,8 +51,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 |---|---|---|---|---|
 | 2026-11-29 | ~3 | 794 | 194 | 24 % |
 | 2026-11-30 | 6:30 → 21:00 (174 km, ~14.5 h con pausas) | 1,198 (DiDi) | 325 cargados (~284 consumidos) | 27 % cargado / ~24 % consumido |
-| 2026-12-01 | 6:40 → 20:16 (13 h 36 min, 94495 → 94613 = 118 km) | 1,086 (DiDi 498 + Uber 588) | 325 | 30 % del total / 65 % de DiDi |
-| 2026-12-02 | cierre 21:00, 94613 → 94740 = 127 km | sin dato | 325 | sin dato |
+| 2026-12-01 | 6:40 → 20:16 (13 h 36 min, 94495 → 94613 = 118 km) | 1,315 (corregido 3-dic) | 325 | 24.7 % |
+| 2026-12-02 | cierre 21:00, 94613 → 94740 = 127 km | 1,315 | 325 | 24.7 % |
 | 2026-11-30 | 6:30 → 12:00 (parcial, 5.5 h) | 437 − 50 café = 387 | — | 55 km (94321 → 94376), $70/h, $7.9/km |
 
 Corte 30-nov 17:40 (Cancún): odo 94461 (+140 km desde 94321; +145 desde la carga 94316), generado $1,200 (DiDi 887 + Uber 113 + viaje por fuera 200) ≈ $8.6/km; va a cargar GLP.
