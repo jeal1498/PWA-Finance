@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v328';
+const APP_VERSION = 'v329';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1687,9 +1687,10 @@ const desglose = lista => plural(lista.length, 'pago', 'pagos');
 /* Datos del fondo 9:16 con el periodo que está elegido en Apartar (se genera desde Ajustes). */
 /* Fondo de pantalla 9:16: la misma meta diaria que muestra Inicio. */
 function datosFondoApartar() {
-  const { base, dia, nDias, sem, nSem } = metasInicio();
+  /* v329: sigue a los mosaicos encendidos (apartado, % pagado y por vencer salen de lo que la tabla muestra). */
+  const { dia, nDias, sem, nSem } = metasInicio(true), base = provResumen().items;
   const tot = sum(base, 'imp'), pct = tot > 0 ? Math.round(base.reduce((t, m) => t + Math.min(m.abo, m.imp), 0) / tot * 100) : 0;
-  return { apartar: '1', label: 'APARTADO DIARIO', meta: dia, dias: nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), pct, porv: base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0).length };
+  return { apartar: '1', label: 'APARTADO DIARIO', meta: dia, dias: nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), pct, porv: base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0 && state.provF.includes('porvencer')).length };
 }
 
 
@@ -1759,7 +1760,9 @@ const MI_CSS = `
 function monthPagos() { return movimientos.map(procesar).filter(m => enMes(m.date)); }
 function monthMarkup(omit = 0, k = 1) {
   const y = state.month.year, mo = state.month.month, mes = MESES[mo].toLowerCase(), nDias = new Date(y, mo + 1, 0).getDate();
-  const L = monthPagos().sort((a, c) => a.fecha.localeCompare(c.fecha) || String(a.conc).localeCompare(String(c.conc)));
+  /* v329: la imagen sigue a los mosaicos encendidos (Pagado / Pendiente / Atrasados): solo salen los pagos que la tabla muestra, con el monto que ahí se ve. */
+  const R = provResumen(), vis = new Map(R.items.map(m => [m.id, R.monto(m)]));
+  const L = monthPagos().filter(m => vis.has(m.id)).map(m => ({ ...m, imp: vis.get(m.id) })).sort((a, c) => a.fecha.localeCompare(c.fecha) || String(a.conc).localeCompare(String(c.conc)));
   const mon = n => fmtMoney(n), monR = n => fmtMoney(Math.round(n)), tot = L.reduce((t, m) => t + m.imp, 0);
   const box = document.createElement('div'); box.className = 'mi';
   box.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
@@ -1770,12 +1773,12 @@ function monthMarkup(omit = 0, k = 1) {
   const dia = m => Number(m.fecha.slice(8)), cat = m => catOf(m.cat).id;
   /* Atrasados de meses anteriores (v241): lo pendiente que sigue sin pagarse; solo en el mes actual y si «Anteriores» está encendido en Inicio. */
   const iniMes = new Date(y, mo, 1);
-  const atr = !isCurrentMonth() || !state.provPrev ? [] : movimientos.map(procesar).filter(m => m.estado === 'Vencido' && m.date < iniMes && m.pendiente > 0).sort((a, c) => a.fecha.localeCompare(c.fecha) || String(a.conc).localeCompare(String(c.conc)));
+  const atr = !isCurrentMonth() ? [] : R.items.filter(m => m.date < iniMes && m.pendiente > 0 && R.pendOn(m)).sort((a, c) => a.fecha.localeCompare(c.fecha) || String(a.conc).localeCompare(String(c.conc)));
   const atrTot = atr.reduce((t, m) => t + m.pendiente, 0);
   /* Mismo cálculo que Inicio: lo mínimo por día de apartado (lunes a sábado) para cubrir cada pago a tiempo, apartando desde el día 1. */
   const ap = ritmoApartar([...L.map(m => ({ off: dia(m) - 1, monto: m.imp })), ...atr.map(m => ({ off: 0, monto: m.pendiente }))], 0, new Date(y, mo, 1));
   /* En el mes actual el apartado cuenta desde hoy (lo pendiente y los atrasados entre los días que quedan), igual que Inicio (v242). */
-  const mi = isCurrentMonth() ? metasInicio() : null, kDia = mi ? mi.dia : ap.dia, kSem = mi ? mi.sem : ap.dia * 6;
+  const mi = isCurrentMonth() ? metasInicio(true) : null, kDia = mi ? mi.dia : ap.dia, kSem = mi ? mi.sem : ap.dia * 6;
   const dias = L.map(dia), por = {}; L.forEach(m => { por[dia(m)] = (por[dia(m)] || 0) + m.imp; });
   const max = Math.max(...Object.values(por));
   const col = v => {
