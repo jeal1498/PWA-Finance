@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v330';
+const APP_VERSION = 'v331';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -1695,9 +1695,8 @@ const desglose = lista => plural(lista.length, 'pago', 'pagos');
 /* Fondo de pantalla 9:16: la misma meta diaria que muestra Inicio. */
 function datosFondoApartar() {
   /* v329: sigue a los mosaicos encendidos (apartado, % pagado y por vencer salen de lo que la tabla muestra). */
-  const { dia, nDias, sem, nSem } = metasInicio(true), base = provResumen().items;
-  const tot = sum(base, 'imp'), pct = tot > 0 ? Math.round(base.reduce((t, m) => t + Math.min(m.abo, m.imp), 0) / tot * 100) : 0;
-  return { apartar: '1', label: 'APARTADO DIARIO', meta: dia, dias: nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), pct, porv: base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0 && state.provF.includes('porvencer')).length };
+  const { dia, nDias, sem, nSem } = metasInicio(true);
+  return { apartar: '1', label: 'APARTADO DIARIO', meta: dia, dias: nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), tot: kpisMosaicos().tot };
 }
 
 
@@ -1929,45 +1928,41 @@ async function shareMonth(pdf = false) {
 /* Fondo de pantalla 9:16 con la meta diaria al centro (al tocar el mosaico «Meta diaria»). */
 async function shareFondo(d) {
   if (!d.apartar && !isCurrentMonth()) { toast('Vuelve al mes actual para generar el fondo'); return; }
-  const meta = +d.meta || 0, dias = +d.dias || 1, pct = Math.min(100, +d.pct || 0), porv = +d.porv || 0;
+  const meta = +d.meta || 0;
   try {
-    await Promise.all(['800 40px "Bricolage Grotesque"', '500 20px "DM Sans"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f)));
+    await Promise.all(['800 40px "Bricolage Grotesque"', '700 27px "DM Sans"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f)));
     const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d');
     x.fillStyle = '#0C0C10'; x.fillRect(0, 0, W, H);
-    const g = x.createRadialGradient(540, 960, 0, 540, 960, 600);
-    g.addColorStop(0, 'rgba(250,204,21,.14)'); g.addColorStop(1, 'rgba(250,204,21,0)');
+    const g = x.createRadialGradient(540, 925, 0, 540, 925, 620);
+    g.addColorStop(0, 'rgba(250,204,21,.13)'); g.addColorStop(1, 'rgba(250,204,21,0)');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    /* Dos columnas: Diaria | Semanal (las mismas cifras que Inicio). Si una cifra no cabe en su columna, las dos bajan de tamaño juntas. */
-    const sem = +d.sem || 0, nSemTxt = String(d.nSemTxt || ''), numF = fs => `800 ${fs}px "Bricolage Grotesque"`;
-    const ancho = (n, fs) => { x.font = numF(fs); const w = x.measureText(n.toLocaleString('es-MX')).width; x.font = numF(Math.round(fs * .45)); return w + x.measureText('$').width + 8; };
-    if ('letterSpacing' in x) x.letterSpacing = '-3px';
-    let esc = 1; while (esc > .5 && (ancho(meta, 168 * esc) > 460 || ancho(sem, 140 * esc) > 460)) esc -= .04;
-    const cols = [[270, 'DIARIA', meta, 168, plural(dias, 'día', 'días')], [810, 'SEMANAL', sem, 140, `${nSemTxt} ${nSemTxt === '1' ? 'semana' : 'semanas'}`]];
-    cols.forEach(([cx, lab, val, base, sub]) => {
-      const fs = Math.round(base * esc), num = val.toLocaleString('es-MX');
-      if ('letterSpacing' in x) x.letterSpacing = '9px';
-      x.textAlign = 'center'; x.fillStyle = 'rgba(244,244,239,.55)'; x.font = '600 28px "JetBrains Mono"'; x.fillText(lab, cx + 5, 720);
-      if ('letterSpacing' in x) x.letterSpacing = '-3px';
-      x.font = numF(fs); const nw = x.measureText(num).width; x.font = numF(Math.round(fs * .45)); const sw = x.measureText('$').width + 8, x0 = cx - (nw + sw) / 2;
-      x.textAlign = 'left'; x.fillStyle = '#FACC15'; x.font = numF(Math.round(fs * .45)); x.fillText('$', x0, 880 - fs * .46);
-      x.fillStyle = '#F4F4EF'; x.font = numF(fs); x.fillText(num, x0 + sw, 880);
-      x.textAlign = 'center'; if ('letterSpacing' in x) x.letterSpacing = '0px';
-      x.fillStyle = 'rgba(244,244,239,.5)'; x.font = '500 34px "DM Sans"'; x.fillText(sub, cx, 945);
-    });
-    x.strokeStyle = 'rgba(244,244,239,.12)'; x.lineWidth = 2; x.beginPath(); x.moveTo(540, 690); x.lineTo(540, 960); x.stroke();
-    x.fillStyle = '#16161C'; x.beginPath(); x.roundRect(260, 1040, 560, 10, 5); x.fill();
-    if (pct > 0) { x.fillStyle = '#22C55E'; x.beginPath(); x.roundRect(260, 1040, Math.max(10, 560 * pct / 100), 10, 5); x.fill(); }
-    const chips = [['#22C55E', `${pct}%`], ['#FACC15', `${porv} por vencer`]];
-    x.font = '500 30px "JetBrains Mono"';
-    const ws = chips.map(c => x.measureText(c[1]).width + 26 + 52), tot = ws.reduce((a, b) => a + b) + 18 * (chips.length - 1);
-    let cx = 540 - tot / 2;
-    chips.forEach((c, i) => {
-      x.fillStyle = '#16161C'; x.strokeStyle = 'rgba(244,244,239,.1)'; x.lineWidth = 2;
-      x.beginPath(); x.roundRect(cx, 1090, ws[i], 62, 31); x.fill(); x.stroke();
-      x.fillStyle = c[0]; x.beginPath(); x.arc(cx + 26 + 7, 1121, 7, 0, 7); x.fill();
-      x.fillStyle = '#F4F4EF'; x.textAlign = 'left'; x.fillText(c[1], cx + 26 + 26, 1132); cx += ws[i] + 18;
+    /* v331: solo la fila de arriba de General: Diario grande en tarjeta clara y, abajo, Semanal | Total. */
+    const sem = +d.sem || 0, tot = +d.tot || 0, nSemTxt = String(d.nSemTxt || ''), numF = fs => `800 ${fs}px "Bricolage Grotesque"`, ls = v => { if ('letterSpacing' in x) x.letterSpacing = v; };
+    const card = (px, py, w, h, r, fill, stroke) => { x.fillStyle = fill; x.beginPath(); x.roundRect(px, py, w, h, r); x.fill(); if (stroke) { x.strokeStyle = stroke; x.lineWidth = 2; x.stroke(); } };
+    /* Rótulo centrado con su parte pequeña («×22»). */
+    const rotulo = (cx, y, main, small, fs, color) => {
+      x.fillStyle = color; x.textAlign = 'left'; x.font = `700 ${fs}px "DM Sans"`; ls(`${(fs * .12).toFixed(1)}px`);
+      const w1 = x.measureText(main).width, sp = small ? x.measureText(' ').width : 0; x.font = `700 ${Math.round(fs * .9)}px "DM Sans"`;
+      const w2 = small ? x.measureText(small).width : 0, x0 = cx - (w1 + sp + w2) / 2;
+      x.font = `700 ${fs}px "DM Sans"`; x.fillText(main, x0, y); if (small) { x.font = `700 ${Math.round(fs * .9)}px "DM Sans"`; x.fillText(small, x0 + w1 + sp, y); }
+      ls('0px');
+    };
+    /* Cifra con «$» chico a la izquierda, centrada; si no cabe en `max`, baja de tamaño. */
+    const cifra = (cx, base, fs0, max, num, dolar, fill) => {
+      let fs = fs0; const med = f => { x.font = numF(f); const w = x.measureText(num).width; x.font = numF(Math.round(f * dolar[0])); return w + x.measureText('$').width + 6; };
+      ls(`${(-fs0 * .033).toFixed(1)}px`); while (fs > 40 && med(fs) > max) { fs -= 4; ls(`${(-fs * .033).toFixed(1)}px`); }
+      const dw = (x.font = numF(Math.round(fs * dolar[0])), x.measureText('$').width + 6); x.font = numF(fs); const nw = x.measureText(num).width, x0 = cx - (nw + dw) / 2;
+      x.textAlign = 'left'; x.fillStyle = dolar[1]; x.font = numF(Math.round(fs * dolar[0])); x.fillText('$', x0, base - fs * dolar[2]);
+      x.fillStyle = fill; x.font = numF(fs); x.fillText(num, x0 + dw, base); ls('0px');
+    };
+    card(60, 735, 960, 380, 56, '#F4F4EF');
+    rotulo(540, 795, 'DIARIO', `×${+d.dias || 1}`, 32, '#55555F');
+    cifra(540, 1040, 270, 860, meta.toLocaleString('es-MX'), [.41, '#A16207', .36], '#0C0C10');
+    [[60, 'SEMANAL', `×${nSemTxt}`, sem], [550, 'TOTAL', '', tot]].forEach(([px, lab, sub, val]) => {
+      card(px, 1135, 470, 200, 40, '#16161C', 'rgba(244,244,239,.12)');
+      rotulo(px + 235, 1201, lab, sub, 27, 'rgba(244,244,239,.55)');
+      cifra(px + 235, 1285, 76, 420, val.toLocaleString('es-MX'), [1, '#F4F4EF', 0], '#F4F4EF');
     });
     x.textAlign = 'center'; if ('letterSpacing' in x) x.letterSpacing = '9px';
     x.fillStyle = 'rgba(244,244,239,.25)'; x.font = '600 28px "JetBrains Mono"'; x.fillText('FINANZAS', 544, 1800);
