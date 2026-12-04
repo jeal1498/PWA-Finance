@@ -20,7 +20,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 ## Gas $300/Mant $200 (4-dic-2026, antes «Gasto Operativo»; reemplaza los pagos mensuales de abajo)
 - Combustible y mantenimiento van **unidos en un pago diario «Gas $300/Mant $200» de $500** (🚗 Transporte), lun–sáb, un pago por día hábil con vencimiento ese día (ids `comb-AAAAMMDD`). Son **$300 de combustible + $200 de mantenimiento**. Nombre corto a propósito: el celular corta los largos.
 - Diciembre 2026: 26 pagos, $13,000. Los días 1–3 dic ya llevan abonado $325 de combustible (quedan $175 pendientes cada uno). Sin domingos ni 25-dic.
-- Cada carga de GLP se abona al pago del día (las cargas reales son de $325, 25 L). Si el reparto cambia, renombrar los pagos que falten. Para meses siguientes, crear los pagos diarios igual.
+- Cada carga de GLP se abona al pago del día (las cargas reales son de $325, 25 L). Si el reparto cambia, renombrar los pagos que falten. **Ene–sep 2027 ya creados igual (4-dic-2026)**: 233 pagos diarios de $500, sin domingos ni 1-ene; los pagos mensuales «Combustible/Mantenimiento x N Días» se quitaron (anotados en `borrados`). Para meses después de sep 2027, crear los pagos diarios igual.
 - La tabla de General junta estos pagos en un solo renglón «N días» que se abre al tocarlo (v325); el cálculo de Diario/Semanal no cambia.
 
 ## Pagos mensuales de combustible y mantenimiento (2-dic-2026; reemplazados por Gas $300/Mant $200)
