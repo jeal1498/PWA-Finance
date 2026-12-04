@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v322';
+const APP_VERSION = 'v323';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -701,10 +701,12 @@ function itemsApartar(base, iniMes) {
   if (vis >= cur) pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
   return base.map(m => ({ m, total: r2((m.date >= iniMes || state.provF.includes('ya') ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
 }
+/* Día sin apartado (v323): domingo, 25-dic y 1-ene. */
+const diaLibre = f => f.getDay() === 0 || (f.getMonth() === 11 && f.getDate() === 25) || (f.getMonth() === 0 && f.getDate() === 1);
 /* Ritmo mínimo de apartado (v233): pagos [{off, monto}] con `off` = días desde `base` hasta su fecha; se aparta de lunes a sábado desde `ini`.
    Devuelve el diario (mayor de acumulado ÷ días de apartado hasta cada fecha), los días de apartado hasta el último pago y las semanas (días ÷ 6). */
 function ritmoApartar(pagos, ini, base) {
-  const diasAp = off => { let n = 0; for (let k = ini; k <= off; k++) if (new Date(base.getFullYear(), base.getMonth(), base.getDate() + k).getDay() !== 0) n++; return Math.max(1, n); };
+  const diasAp = off => { let n = 0; for (let k = ini; k <= off; k++) if (!diaLibre(new Date(base.getFullYear(), base.getMonth(), base.getDate() + k))) n++; return Math.max(1, n); };
   const porFecha = new Map();
   pagos.forEach(x => porFecha.set(x.off, (porFecha.get(x.off) || 0) + x.monto));
   let acum = 0, ritmo = 0, nDias = 1;
@@ -814,7 +816,7 @@ function calcularPlan() {
   items.sort((a, b) => a.m.date - b.m.date || a.total - b.total);
   items.forEach(x => { x.falta = x.total; });
   for (let d = ini; d <= n; d++) {
-    if (new Date(year, month, d).getDay() === 0) continue;
+    if (diaLibre(new Date(year, month, d))) continue;
     let cupo = dia; const hechos = new Set();
     /* Primero lo fijo: lo ya marcado y lo que se cambió a mano. */
     items.forEach(x => {
