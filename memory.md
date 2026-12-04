@@ -18,8 +18,8 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 | 2026-12-03 | 94816 (cierre 9 pm) | 25 | 13 | 325 (NO lleno; 76 km desde la anterior, no confiable; generado 690 → gas 47.1 %) |
 
 ## Gasto Operativo (4-dic-2026, reemplaza los pagos mensuales de abajo)
-- Combustible y mantenimiento van **unidos en un pago diario «Gasto Operativo» de $550** (🚗 Transporte), lun–sáb, un pago por día hábil con vencimiento ese día (ids `comb-AAAAMMDD`). Son $325 de combustible + $225 de mantenimiento (antes $220; +$5 de redondeo).
-- Diciembre 2026: 26 pagos, $14,300. Los días 1–3 dic ya llevan abonado $325 de combustible (quedan $225 de mantenimiento pendientes cada uno). Sin domingos ni 25-dic.
+- Combustible y mantenimiento van **unidos en un pago diario «Gasto Operativo» de $500** (🚗 Transporte), lun–sáb, un pago por día hábil con vencimiento ese día (ids `comb-AAAAMMDD`). Son $325 de combustible + $175 de mantenimiento (antes $220).
+- Diciembre 2026: 26 pagos, $13,000. Los días 1–3 dic ya llevan abonado $325 de combustible (quedan $175 de mantenimiento pendientes cada uno). Sin domingos ni 25-dic.
 - Cada carga de GLP se abona al «Gasto Operativo» del día (no al pago mensual «Combustible», que ya no existe). Para meses siguientes, crear los pagos diarios igual.
 
 ## Pagos mensuales de combustible y mantenimiento (2-dic-2026; reemplazados por Gasto Operativo)
