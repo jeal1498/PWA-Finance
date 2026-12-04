@@ -4,7 +4,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 
 ## Combustible (GLP, Didi)
 - Rendimiento supuesto: 8 km/L (se corrige con la bitácora). Meta: gas ≤ 25 % de lo generado (tope 30 % en días flojos).
-- **Cada vez que el usuario reporte un pago de combustible**, preguntar odómetro, precio por litro y litros; agregar el renglón de abajo y responder km recorridos, km/L y costo por km contra la carga anterior. Registrar la carga en la app como **abono al pago «Combustible» del mes en curso** (no como pago aparte), con el importe **redondeado** (copia de la nube del hogar, `copias`); ver «Pagos mensuales».
+- **Cada vez que el usuario reporte un pago de combustible**, preguntar odómetro, precio por litro y litros; agregar el renglón de abajo y responder km recorridos, km/L y costo por km contra la carga anterior. Registrar la carga en la app como **abono al «Gasto Operativo» del día** (ver abajo), con el importe **redondeado** (copia de la nube del hogar, `copias`); ver «Pagos mensuales».
 - **Al cierre de cada turno**, con lo generado: carga = 20–25 % de lo generado, sin pasar de los litros que necesita el siguiente turno (km esperados ÷ km/L); el resto se aparta para pagos. Responder corto: litros, monto y cuánto queda para apartar.
 - Rendimiento real = (odómetro de la carga siguiente − odómetro de esta) ÷ litros de la carga siguiente (mismo nivel de llenado).
 
@@ -17,7 +17,12 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 | 2026-12-02 | 94740 (asumido: al cierre) | 25 | 13 | 325 (NO lleno; 127 km desde la anterior, no confiable) |
 | 2026-12-03 | 94816 (cierre 9 pm) | 25 | 13 | 325 (NO lleno; 76 km desde la anterior, no confiable; generado 690 → gas 47.1 %) |
 
-## Pagos mensuales de combustible y mantenimiento (2-dic-2026)
+## Gasto Operativo (4-dic-2026, reemplaza los pagos mensuales de abajo)
+- Combustible y mantenimiento van **unidos en un pago diario «Gasto Operativo» de $550** (🚗 Transporte), lun–sáb, un pago por día hábil con vencimiento ese día (ids `comb-AAAAMMDD`). Son $325 de combustible + $225 de mantenimiento (antes $220; +$5 de redondeo).
+- Diciembre 2026: 26 pagos, $14,300. Los días 1–3 dic ya llevan abonado $325 de combustible (quedan $225 de mantenimiento pendientes cada uno). Sin domingos ni 25-dic.
+- Cada carga de GLP se abona al «Gasto Operativo» del día (no al pago mensual «Combustible», que ya no existe). Para meses siguientes, crear los pagos diarios igual.
+
+## Pagos mensuales de combustible y mantenimiento (2-dic-2026; reemplazados por Gasto Operativo)
 - De dic 2026 a sep 2027 hay dos pagos por mes, categoría «🚗 Transporte», con vencimiento el **último día hábil** (lun–sáb):
   - **«Combustible»** = $325 × días hábiles del mes (reemplaza a «Combustible 1/3–3/3»).
   - **«Mantenimiento»** = $220 × días hábiles (bolsa intocable; abonar = apartar).
