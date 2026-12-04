@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v326';
+const APP_VERSION = 'v327';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -920,7 +920,7 @@ function provPagosHTML(deDia) {
   const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
   const marcas = pv.marcasDe(prov, k).filter(x => provMarca(k, x.dia, x.id));
   let nh = 0;
-  const GRUPO = 'Gas 300 + Mant 200', enGrupo = m => !deDia && m.conc === GRUPO, gr = items.filter(enGrupo), agrupa = gr.length >= 3, abierto = provAbierto.has('grp');
+  const GRUPO = 'Gas $300/Mant $200', enGrupo = m => !deDia && m.conc === GRUPO, gr = items.filter(enGrupo), agrupa = gr.length >= 3, abierto = provAbierto.has('grp');
   const filas = items.map((m, i) => {
     const mk = marcas.find(x => x.id === m.id), hecho = m.pendiente <= 0 || !!mk, dia = mk ? mk.dia : (diaHoy || m.date.getDate());
     if (hecho) nh++;
