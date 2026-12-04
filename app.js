@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v327';
+const APP_VERSION = 'v328';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -931,7 +931,7 @@ function provPagosHTML(deDia) {
     let cab = '';
     if (agrupa && enGrupo(m) && m === gr[0]) {
       const atr = gr.filter(x => x.estado === 'Vencido' && pendOn(x)).length, totG = gr.reduce((t, x) => t + monto(x), 0);
-      cab = `<button type="button" class="pr-ri pr-gr${i % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-toggle" data-ref="grp" aria-expanded="${abierto}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(GRUPO)}</b><small class="${atr ? 'a' : 'p'}">${gr.length} días</small></span><span class="pr-mo">${fmtMoney(totG)}</span><span class="pr-chev">${CHEV}</span></button>`;
+      cab = `<button type="button" class="pr-ri pr-gr${i % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-toggle" data-ref="grp" aria-expanded="${abierto}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(GRUPO)}</b>${atr ? `<small class="a">${atr} atrasados</small>` : ''}</span><span class="pr-mo">${fmtMoney(totG)}</span><span class="pr-chev">${CHEV}</span></button>`;
     }
     if (agrupa && enGrupo(m) && !abierto) return cab;
     return cab + `<button type="button" class="pr-ri${agrupa && enGrupo(m) ? ' sub' : ''}${v ? ' v' : ''}${ok ? ' ok' : ''}${i % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
