@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v324';
+const APP_VERSION = 'v325';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -920,6 +920,7 @@ function provPagosHTML(deDia) {
   const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
   const marcas = pv.marcasDe(prov, k).filter(x => provMarca(k, x.dia, x.id));
   let nh = 0;
+  const GRUPO = 'Gas 300 + Mant 200', enGrupo = m => !deDia && m.conc === GRUPO, gr = items.filter(enGrupo), agrupa = gr.length >= 3, abierto = provAbierto.has('grp');
   const filas = items.map((m, i) => {
     const mk = marcas.find(x => x.id === m.id), hecho = m.pendiente <= 0 || !!mk, dia = mk ? mk.dia : (diaHoy || m.date.getDate());
     if (hecho) nh++;
@@ -927,7 +928,13 @@ function provPagosHTML(deDia) {
     const ck = hecho && !mk ? (quitable ? `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="true" data-action="pr-qa" data-id="${esc(m.id)}" aria-label="Quitar abono de ${esc(m.conc)}"></span>` : `<span class="pr-ck" role="checkbox" aria-checked="true" aria-disabled="true" aria-label="${esc(m.conc)} pagado"></span>`) : `<span class="pr-ck" role="checkbox" tabindex="0" aria-checked="${hecho}" data-action="pr-mk" data-dia="${dia}" data-id="${esc(m.id)}" data-monto="${mk ? mk.monto : m.pendiente}" aria-label="${hecho ? 'Quitar abono de' : 'Marcar como pagado'} ${esc(m.conc)}"></span>`;
     const ok = !pendOn(m), d = daysFromToday(m.date), v = !ok && m.estado === 'Vencido';
     const marca = ok ? '' : v ? `<small class="a">−${-d} d</small>` : d > 0 ? `<small class="p">en ${d} d</small>` : `<small class="p">hoy</small>`;
-    return `<button type="button" class="pr-ri${v ? ' v' : ''}${ok ? ' ok' : ''}${i % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
+    let cab = '';
+    if (agrupa && enGrupo(m) && m === gr[0]) {
+      const atr = gr.filter(x => x.estado === 'Vencido' && pendOn(x)).length, totG = gr.reduce((t, x) => t + monto(x), 0);
+      cab = `<button type="button" class="pr-ri pr-gr${i % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-toggle" data-ref="grp" aria-expanded="${abierto}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(GRUPO)}</b><small class="${atr ? 'a' : 'p'}">${gr.length} días</small></span><span class="pr-mo">${fmtMoney(totG)}</span><span class="pr-chev">${CHEV}</span></button>`;
+    }
+    if (agrupa && enGrupo(m) && !abierto) return cab;
+    return cab + `<button type="button" class="pr-ri${agrupa && enGrupo(m) ? ' sub' : ''}${v ? ' v' : ''}${ok ? ' ok' : ''}${i % 2 ? ' alt' : ''}" data-cat="${esc(catLabelOf(m.cat))}" data-action="pr-det" data-id="${esc(m.id)}"><span class="pr-f"><b>${m.date.getDate()}</b><small>${MESES_CORTO[m.date.getMonth()]}</small></span><span class="pr-cn"><b>${esc(m.conc)}</b>${marca}</span><span class="pr-mo">${fmtMoney(monto(m))}</span>${ck}</button>`;
   }).join('');
   return { base, filas, n: items.length, nh, ids: new Set(items.map(m => m.id)), tot: items.reduce((t, m) => t + monto(m), 0), pie };
 }
