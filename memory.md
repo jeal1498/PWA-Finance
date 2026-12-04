@@ -15,7 +15,7 @@ Enlazada desde `CLAUDE.md`. Aquí van las instrucciones y bitácoras que deben p
 | 2026-11-30 | 94465 | 25 | 13 | 325 (NO lleno: se detuvo a los 25 L; km/L provisional 149 ÷ 25 = 6.0, no confiable) |
 | 2026-12-01 | 94613 | 25 | 13 | 325 (NO lleno; 148 km desde la carga anterior, no confiable) |
 | 2026-12-02 | 94740 (asumido: al cierre) | 25 | 13 | 325 (NO lleno; 127 km desde la anterior, no confiable) |
-| 2026-12-03 | 94816 (cierre 9 pm) | 25 (asumido) | 13 | 325 (NO lleno; 76 km desde la anterior, no confiable) |
+| 2026-12-03 | 94816 (cierre 9 pm) | 25 | 13 | 325 (NO lleno; 76 km desde la anterior, no confiable; generado 690 → gas 47.1 %) |
 
 ## Pagos mensuales de combustible y mantenimiento (2-dic-2026)
 - De dic 2026 a sep 2027 hay dos pagos por mes, categoría «🚗 Transporte», con vencimiento el **último día hábil** (lun–sáb):
