@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v323';
+const APP_VERSION = 'v324';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -685,7 +685,7 @@ function metasInicio(filtrado = false) {
   const todosMes = monthItems(), iniMes = new Date(state.month.year, state.month.month, 1);
   const hayPrev = todosMes.some(m => m.estado === 'Vencido' && m.date < iniMes);
   const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
-  const F = state.provF, ini = Math.max(0, daysFromToday(iniMes));
+  const F = state.provF, enMes = iniMes.getFullYear() === HOY.getFullYear() && iniMes.getMonth() === HOY.getMonth(), ini = enMes && HOY.getDate() < new Date(HOY.getFullYear(), HOY.getMonth() + 1, 0).getDate() ? 1 : Math.max(0, daysFromToday(iniMes)); /* v324: en el mes actual el conteo empieza mañana */
   const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || F.includes(daysFromToday(m.date) < 0 ? 'ya' : 'porvencer')));
   /* `filtrado` (v297): Diario y Semanal salen del Total fijo pero solo de su parte pendiente (lo pagado no hay que apartarlo), igual que el reparto de la tabla de días
      (`itemsApartar()`): el saldo del mes, más el de meses anteriores si Atrasados está encendido. Sin filtrar solo cuenta lo pendiente. */
@@ -815,9 +815,10 @@ function calcularPlan() {
   const dia = metasInicio(true).dia;
   items.sort((a, b) => a.m.date - b.m.date || a.total - b.total);
   items.forEach(x => { x.falta = x.total; });
+  const desde = vis === cur && HOY.getDate() < n ? HOY.getDate() + 1 : ini; /* v324: el reparto empieza mañana (hoy solo conserva lo marcado) */
   for (let d = ini; d <= n; d++) {
     if (diaLibre(new Date(year, month, d))) continue;
-    let cupo = dia; const hechos = new Set();
+    let cupo = d < desde ? 0 : dia; const hechos = new Set();
     /* Primero lo fijo: lo ya marcado y lo que se cambió a mano. */
     items.forEach(x => {
       const mk = provMarca(k, d, x.m.id), man = pv.montoManual(prov, k, d, x.m.id);
