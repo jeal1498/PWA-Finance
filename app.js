@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v329';
+const APP_VERSION = 'v330';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -714,6 +714,13 @@ function ritmoApartar(pagos, ini, base) {
   return { dia: Math.ceil(ritmo), nDias, nSem: Math.round(nDias / 6 * 10) / 10 || 0.1 };
 }
 /* Provisional: Pagar ya, las tres cifras del mes, Día | Semana, calendario (semana o mes) y la tabla de pagos. */
+/* Cifras de los seis mosaicos de General (v330): las usa también la imagen del mes, para que coincidan con la pantalla. */
+function kpisMosaicos() {
+  const { base, nDias, nSem, dia, sem } = metasInicio(true), F = state.provF, iniMes = new Date(state.month.year, state.month.month, 1);
+  const tot = sum(base.filter(m => m.date >= iniMes), 'imp'), ya = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) < 0), fut = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0);
+  const totVis = r2(tot + (F.includes('ya') ? sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente') : 0));
+  return { tot: totVis, dia, nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), abo: sum(base, 'abo'), porV: sum(fut, 'pendiente'), atr: sum(ya, 'pendiente') };
+}
 /* Mosaicos de Inicio (fila de mes, Pagado | Pendiente | Total, Atrasados, Por vencer y Día | Semana); los usan Inicio y Provisión. */
 function inicioMosaicosHTML() {
   const { base, hayPrev, pendL, nDias, nSem, dia, sem } = metasInicio(true);
@@ -1742,6 +1749,7 @@ const MI_CSS = `
 .mi .r .m.big{font-weight:800}
 .mi .cat{display:grid;gap:6px;margin-top:auto;background:#1B1B22;border-radius:8px;padding:9px 12px 8px}
 .mi .kp3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}.mi .kp3 div{padding:7px 11px}
+.mi .kp3 div{padding:5px 11px}.mi .kp3 b{font-size:19px}.mi .kp3 .dest{background:#F4F4EF}.mi .kp3 .dest span{color:#55555F}.mi .kp3 .dest b{color:#0C0C10}.mi .kp3 .ok span{color:#22C55E}.mi .kp3 .warn span{color:#FACC15}.mi .kp3 .danger span{color:#F87171}
 .mi .gm{grid-column:1/-1;text-align:center;font:800 15px/1 'Bricolage Grotesque','DM Sans',sans-serif;letter-spacing:.02em;padding:2px 0 4px}
 .mi .r.pd{opacity:.55}.mi .r.pd .m{color:#C9C9D1}.mi .ck{color:#22C55E;margin-right:5px;font-weight:800}
 .mi .wh.atr{background:#2A1517}.mi .wh.atr span{color:#F87171}
@@ -1827,7 +1835,8 @@ function monthMarkup(omit = 0, k = 1) {
   const vars = `--fi:${filas};--rh:${Math.round(15 * kk)}px;--rf:${(11.5 * Math.min(1.35, Math.sqrt(kk))).toFixed(2)}px`;
   box.setAttribute('style', vars);
   const nota = (omit ? `+${plural(omit, 'pago', 'pagos')} más (${monR([...fuera].reduce((t, m) => t + m.imp, 0))}) no caben en la lista` : mi ? 'Montos = importe de cada pago · apartado desde hoy, de lunes a sábado' : 'Montos = importe de cada pago · apartado mínimo por día, de lunes a sábado') + (atr.length ? ` · incluye ${monR(atrTot)} atrasados` : '');
-  box.innerHTML = `<div class="kp kp3"><div><span>Total</span><b>${monR(tot)}</b></div><div><span>Semana</span><b>${monR(kSem)}</b></div><div><span>Día</span><b>${monR(kDia)}</b></div></div>
+  const K = kpisMosaicos();
+  box.innerHTML = `<div class="kp kp3"><div><span>Total</span><b>${monR(K.tot)}</b></div><div class="dest"><span>Diario ×${K.nDias}</span><b>${monR(K.dia)}</b></div><div><span>Semanal ×${K.nSemTxt}</span><b>${monR(K.sem)}</b></div><div class="ok"><span>Pagado</span><b>${monR(K.abo)}</b></div><div class="warn"><span>Pendiente</span><b>${monR(K.porV)}</b></div><div class="danger"><span>Atrasados</span><b>${monR(K.atr)}</b></div></div>
     <div class="g">${grid}</div>
     <div class="cols" style="--nc:${nc}">${wk}</div>
     <div class="cat"><div class="cbar">${CL.map(([k2, v]) => `<s data-mc="${esc(k2)}" style="width:${v / tot * 100}%"></s>`).join('')}</div><div class="lg">${CL.map(([k2, v]) => `<span data-mc="${esc(k2)}"><i></i>${esc(k2)} ${pct(v)}</span>`).join('')}</div></div>
