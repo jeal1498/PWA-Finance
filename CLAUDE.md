@@ -161,3 +161,5 @@ En este orden:
 **v332:** `monthItems()` ya no mete los atrasados de meses anteriores: cada mes muestra solo sus pagos (Atrasados = lo del mes con fecha antes de hoy). Los de meses pasados se ven navegando a ese mes.
 
 **v333:** los atrasados de meses anteriores vuelven con un interruptor «Incluir atrasados de meses anteriores» bajo los mosaicos (`state.provPrev`, **apagado por defecto**, se guarda en `finanzas_ui`; solo sale en el mes actual si hay). `monthItems()` los incluye solo con él encendido.
+
+**v334:** el interruptor de atrasados anteriores pasa **dentro del mosaico Atrasados**: un aro a la derecha del rótulo (`.pv-dot`, `data-action="prov-prev"`); apagado es un aro vacío, encendido se rellena de rojo con halo (sin palomita). Reemplaza la fila `.pv-prev` de v333. El mosaico no se deshabilita si hay atrasados anteriores aunque el mes no tenga.
