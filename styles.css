@@ -1722,5 +1722,8 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pr-ri.pr-gr .pr-chev .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .pr-ri.sub .pr-f { padding-left: 10px; }
 
-/* v333: interruptor de atrasados anteriores */
-.pv-prev { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 0; padding: 0 4px; font-size: 13px; color: var(--muted); }
+
+/* v334: aro de «atrasados de meses anteriores» a la derecha del rótulo de Atrasados */
+.pv-l.danger { display: inline-flex; align-items: center; gap: 6px; }
+.pv-dot { width: 11px; height: 11px; box-sizing: border-box; flex: none; border-radius: 50%; border: 1.5px solid var(--danger-text); transition: background .15s, box-shadow .15s; }
+.pv-dot.on { background: var(--danger); border-color: var(--danger); box-shadow: 0 0 0 3px rgb(239 68 68 / .22); }
