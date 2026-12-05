@@ -159,3 +159,5 @@ En este orden:
 1. **Después de todo lo anterior: empaquetarla como APK** (p. ej. TWA/Capacitor).
 
 **v332:** `monthItems()` ya no mete los atrasados de meses anteriores: cada mes muestra solo sus pagos (Atrasados = lo del mes con fecha antes de hoy). Los de meses pasados se ven navegando a ese mes.
+
+**v333:** los atrasados de meses anteriores vuelven con un interruptor «Incluir atrasados de meses anteriores» bajo los mosaicos (`state.provPrev`, **apagado por defecto**, se guarda en `finanzas_ui`; solo sale en el mes actual si hay). `monthItems()` los incluye solo con él encendido.

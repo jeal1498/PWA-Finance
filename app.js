@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v332';
+const APP_VERSION = 'v333';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -333,7 +333,7 @@ const state = {
   /* Calendario contraído a la semana en curso (se toca el encabezado D L M M J V S). */
   provCorto: false,
   provPer: '',
-  provPrev: true,
+  provPrev: false,
   provYaVacio: false,
   provOff: 0
 };
@@ -397,7 +397,8 @@ const URGENCIA_ORDER = ['vencido', 'hoy', 'semana', 'quincena', 'mes', 'despues'
 const enMes = d => d.getFullYear() === state.month.year && d.getMonth() === state.month.month;
 function monthItems() {
   /* Pagos del mes que se ve; en el mes actual también salen los atrasados de meses anteriores (siguen sin pagarse). */
-  const pagos = movimientos.map(procesar).filter(m => enMes(m.date)); /* v332: los atrasados de meses anteriores ya no se mezclan: cada mes muestra lo suyo */
+  const inicio = new Date(state.month.year, state.month.month, 1);
+  const pagos = movimientos.map(procesar).filter(m => enMes(m.date) || (state.provPrev && isCurrentMonth() && m.estado === 'Vencido' && m.date < inicio)); /* v333: los atrasados de meses anteriores solo entran con el interruptor «Anteriores» (state.provPrev, apagado por defecto) */
   return pagos;
 }
 /* Mosaicos de Pagar: «Pagado» = con algún abono; «Pagar ya» = pendiente que ya venció (antes de hoy); «Por vencer» = pendiente de hoy en adelante. */
@@ -683,7 +684,7 @@ function diaHTML(b) {
 function metasInicio(filtrado = false) {
   const todosMes = monthItems(), iniMes = new Date(state.month.year, state.month.month, 1);
   const hayPrev = todosMes.some(m => m.estado === 'Vencido' && m.date < iniMes);
-  const base = state.provPrev || !hayPrev ? todosMes : todosMes.filter(m => !(m.estado === 'Vencido' && m.date < iniMes));
+  const base = todosMes;
   const F = state.provF, enMes = iniMes.getFullYear() === HOY.getFullYear() && iniMes.getMonth() === HOY.getMonth(), ini = enMes && HOY.getDate() < new Date(HOY.getFullYear(), HOY.getMonth() + 1, 0).getDate() ? 1 : Math.max(0, daysFromToday(iniMes)); /* v324: en el mes actual el conteo empieza mañana */
   const pendL = base.filter(m => m.pendiente > 0 && (!filtrado || F.includes(daysFromToday(m.date) < 0 ? 'ya' : 'porvencer')));
   /* `filtrado` (v297): Diario y Semanal salen del Total fijo pero solo de su parte pendiente (lo pagado no hay que apartarlo), igual que el reparto de la tabla de días
@@ -734,12 +735,14 @@ function inicioMosaicosHTML() {
   const F = state.provF, on = k => k === 'ya' ? F.includes('ya') && !yaVacio : k === 'pend' ? F.includes('porvencer') : F.includes(k);
   const btn = (k, cls, html, lab) => `<button type="button" class="${cls}" data-action="prov-f" data-f="${k}" aria-pressed="${on(k)}" aria-label="${lab}">${html}</button>`;
   const porV = sum(fut, 'pendiente');
+  const hayAnt = isCurrentMonth() && movimientos.some(x => { const m = procesar(x); return m.estado === 'Vencido' && m.date < iniMes; });
+  const prevHTML = hayAnt || state.provPrev ? `<div class="pv-prev"><span>Incluir atrasados de meses anteriores</span><button type="button" class="mini-sw" role="switch" aria-checked="${!!state.provPrev}" data-action="prov-prev" aria-label="Incluir atrasados de meses anteriores"></button></div>` : '';
   /* Total fijo (v293): los importes del mes; con Atrasados encendido se le suma lo pendiente de meses anteriores. Pagado y Pendiente no lo mueven. */
   const totVis = r2(tot + (F.includes('ya') ? sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente') : 0));
   /* Pendiente es el «padre»: enciende Por vencer y ¡Pagar ya! juntos; cada uno se apaga solo. Pagado + Por vencer + ¡Pagar ya! = Total. Día y Semana solo cambian el monto. */
   return `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>
-    <div class="pv-mes pv-g3"><div class="pv-c pv-info" role="group" aria-label="Total del mes"><span class="pv-l">TOTAL</span><b>${$$m(totVis)}</b></div><div class="pv-c pv-dest" role="group" aria-label="Apartado diario: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><span class="pv-l">DIARIO <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><div class="pv-c" role="group" aria-label="Apartado semanal: ${nSemTxt} semanas de apartado"><span class="pv-l">SEMANAL <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div>${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar los pagos liquidados')}${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(porV)}</b>`, 'Pendiente: mostrar lo que vence de mañana en adelante')}<button type="button" class="pv-c danger${yaVacio ? ' vacio' : ''}" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button></div>`;
+    <div class="pv-mes pv-g3"><div class="pv-c pv-info" role="group" aria-label="Total del mes"><span class="pv-l">TOTAL</span><b>${$$m(totVis)}</b></div><div class="pv-c pv-dest" role="group" aria-label="Apartado diario: lo mínimo para tener cada pago a tiempo apartando ${nDias} días (lunes a sábado) hasta el último pago"><span class="pv-l">DIARIO <small>×${nDias}</small></span><b>${$$m(dia)}</b></div><div class="pv-c" role="group" aria-label="Apartado semanal: ${nSemTxt} semanas de apartado"><span class="pv-l">SEMANAL <small>×${nSemTxt}</small></span><b>${$$m(sem)}</b></div>${btn('pagado', 'pv-c ok', `<span class="pv-l">PAGADO</span><b>${$$m(abo)}</b>`, 'Pagado: mostrar los pagos liquidados')}${btn('pend', 'pv-c warn', `<span class="pv-l">PENDIENTE</span><b>${$$m(porV)}</b>`, 'Pendiente: mostrar lo que vence de mañana en adelante')}<button type="button" class="pv-c danger${yaVacio ? ' vacio' : ''}" data-action="prov-f" data-f="ya" aria-pressed="${on('ya')}"${yaVacio ? ' disabled' : ''} aria-label="Atrasados: ${yaVacio ? 'nada atrasado' : 'mostrar atrasados y lo de hoy'}"><span class="pv-l danger">ATRASADOS</span><b>${yaVacio ? 'nada atrasado' : $$m(sum(ya, 'pendiente'))}</b></button></div>${prevHTML}`;
 }
 /* ¿Pasa el pago por el mosaico f? Los tres son excluyentes: Pagado = liquidado, Atrasados = con saldo de antes de hoy, Pendiente (porvencer) = con saldo de hoy en adelante. */
 function pasaMosaico(m, f) { const d = daysFromToday(m.date); return f === 'ya' ? m.pendiente > 0 && d < 0 : f === 'pagado' ? m.pendiente <= 0 : f === 'porvencer' ? m.pendiente > 0 && d >= 0 : true; }
@@ -2829,14 +2832,14 @@ $('#app-ver').textContent = `Finanzas ${APP_VERSION}`;
 /* Todo lo que se deja en pantalla se guarda y se recupera al recargar: mes, mosaicos encendidos, formato de la tabla, calendario contraído, días abiertos, día elegido y posición del scroll. */
 const KEY_UI = 'finanzas_ui', KEY_SCROLL = 'finanzas_scroll';
 function uiGuardar() {
-  lsSet(KEY_UI, JSON.stringify({ month: state.month, provF: state.provF, provCorto: state.provCorto, abiertos: [...provAbierto], mes: provIniciado, calDia: state.calDia, conceptosTodos: !!state.conceptosTodos }));
+  lsSet(KEY_UI, JSON.stringify({ month: state.month, provF: state.provF, provCorto: state.provCorto, provPrev: !!state.provPrev, abiertos: [...provAbierto], mes: provIniciado, calDia: state.calDia, conceptosTodos: !!state.conceptosTodos }));
 }
 (function uiRestaurar() {
   let u; try { u = JSON.parse(lsGet(KEY_UI)); } catch (e) { u = null; }
   if (!u || typeof u !== 'object') return;
   if (u.month && Number.isInteger(u.month.year) && Number.isInteger(u.month.month) && u.month.month >= 0 && u.month.month < 12) state.month = { year: u.month.year, month: u.month.month };
   if (Array.isArray(u.provF)) state.provF = u.provF.filter(x => ['pagado', 'porvencer', 'ya'].includes(x));
-  state.provCorto = !!u.provCorto; state.conceptosTodos = !!u.conceptosTodos;
+  state.provCorto = !!u.provCorto; state.provPrev = !!u.provPrev; state.conceptosTodos = !!u.conceptosTodos;
   if (Array.isArray(u.abiertos) && typeof u.mes === 'string') { provIniciado = u.mes; u.abiertos.filter(x => /^d:\d+$/.test(x)).forEach(x => provAbierto.add(x)); }
 })();
 await absorberPlanes();
