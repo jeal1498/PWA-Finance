@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v334';
+const APP_VERSION = 'v335';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -695,11 +695,13 @@ function metasInicio(filtrado = false) {
 }
 /* Pagos que entran al reparto del apartado: saldo de los del mes (y de meses anteriores si Atrasados está encendido), más lo ya marcado con palomita de hoy en adelante
    (se suma de nuevo para que el reparto no cambie al marcar). */
+/* Gastos operativos (v335): los pagos diarios «Gas $300/Mant $200» (ids `comb-`) se cubren al día con lo generado; no entran al apartado. */
+const esOperativo = m => /^comb-/.test(m.id || '') || /^Gas \$\d+\/Mant/i.test(m.conc || '');
 function itemsApartar(base, iniMes) {
   const { year, month } = state.month, k = pv.mesKey(year, month), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
   const ini = vis === cur ? HOY.getDate() : 1, marcas = new Map();
   if (vis >= cur) pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
-  return base.map(m => ({ m, total: r2((m.date >= iniMes || state.provF.includes('ya') ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
+  return base.filter(m => !esOperativo(m)).map(m => ({ m, total: r2((m.date >= iniMes || state.provF.includes('ya') ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
 }
 /* Día sin apartado (v323): domingo, 25-dic y 1-ene. */
 const diaLibre = f => f.getDay() === 0 || (f.getMonth() === 11 && f.getDate() === 25) || (f.getMonth() === 0 && f.getDate() === 1);
@@ -812,7 +814,7 @@ function calcularPlan() {
   const plan = Array.from({ length: n + 1 }, () => []);
   if (vis < cur) {
     /* Mes pasado: no hay reparto; cada pago con saldo sale en su día de vencimiento (completo, sin editar) y lo marcado sale como marcado. */
-    metasInicio().base.forEach(m => {
+    metasInicio().base.filter(m => !esOperativo(m)).forEach(m => {
       const dia = +m.fecha.slice(8), mk = provMarca(k, dia, m.id);
       if (mk) plan[dia].push({ m, parte: mk.monto }); else if (m.pendiente > 0) plan[dia].push({ m, parte: m.pendiente });
     });
