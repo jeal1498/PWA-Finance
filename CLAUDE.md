@@ -163,3 +163,5 @@ En este orden:
 **v333:** los atrasados de meses anteriores vuelven con un interruptor «Incluir atrasados de meses anteriores» bajo los mosaicos (`state.provPrev`, **apagado por defecto**, se guarda en `finanzas_ui`; solo sale en el mes actual si hay). `monthItems()` los incluye solo con él encendido.
 
 **v334:** el interruptor de atrasados anteriores pasa **dentro del mosaico Atrasados**: un aro a la derecha del rótulo (`.pv-dot`, `data-action="prov-prev"`); apagado es un aro vacío, encendido se rellena de rojo con halo (sin palomita). Reemplaza la fila `.pv-prev` de v333. El mosaico no se deshabilita si hay atrasados anteriores aunque el mes no tenga.
+
+**v335:** los **gastos operativos** («Gas $300/Mant $200», ids `comb-`; `esOperativo()`) ya no entran al apartado: se excluyen de `itemsApartar()` (reparto de «Por apartar», Diario y Semanal) y del mes pasado en `calcularPlan()`. Siguen saliendo en «Vencen este día» y en los totales.
