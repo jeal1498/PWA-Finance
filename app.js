@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v337';
+const APP_VERSION = 'v338';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -695,7 +695,7 @@ function metasInicio(filtrado = false) {
 }
 /* Pagos que entran al reparto del apartado: saldo de los del mes (y de meses anteriores si Atrasados está encendido), más lo ya marcado con palomita de hoy en adelante
    (se suma de nuevo para que el reparto no cambie al marcar). */
-/* Gastos operativos (v335): los pagos diarios «Gas $300/Mant $200» (ids `comb-`) se cubren al día con lo generado; no entran al apartado. */
+/* Gastos operativos (v335): los pagos diarios «Combustible» (ids `comb-`) se cubren al día con lo generado; no entran al apartado. */
 const esOperativo = m => /^comb-/.test(m.id || '') || /^Gas \$\d+\/Mant/i.test(m.conc || '');
 function itemsApartar(base, iniMes) {
   const { year, month } = state.month, k = pv.mesKey(year, month), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
@@ -931,7 +931,7 @@ function provPagosHTML(deDia) {
   const k = pv.mesKey(state.month.year, state.month.month), diaHoy = state.month.year === HOY.getFullYear() && state.month.month === HOY.getMonth() ? HOY.getDate() : 0;
   const marcas = pv.marcasDe(prov, k).filter(x => provMarca(k, x.dia, x.id));
   let nh = 0;
-  const GRUPO = 'Gas $300/Mant $200', enGrupo = m => !deDia && m.conc === GRUPO, gr = items.filter(enGrupo), agrupa = gr.length >= 3, abierto = provAbierto.has('grp');
+  const GRUPO = 'Combustible', enGrupo = m => !deDia && (/^comb-/.test(m.id || '') || m.conc === GRUPO), gr = items.filter(enGrupo), agrupa = gr.length >= 3, abierto = provAbierto.has('grp');
   const filas = items.map((m, i) => {
     const mk = marcas.find(x => x.id === m.id), hecho = m.pendiente <= 0 || !!mk, dia = mk ? mk.dia : (diaHoy || m.date.getDate());
     if (hecho) nh++;
