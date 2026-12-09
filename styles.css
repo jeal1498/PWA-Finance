@@ -1729,4 +1729,4 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pv-dot.on { background: var(--danger); border-color: var(--danger); box-shadow: 0 0 0 3px rgb(239 68 68 / .22); }
 
 /* v336: «nada atrasado» cabe en una línea dentro del mosaico */
-body .pv-g3 .pv-c.vacio b { font-family: var(--font); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
+body .pv-g3 .pv-c.vacio b, body .pv-g3 .pv-c.nada b { font-family: var(--font); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
