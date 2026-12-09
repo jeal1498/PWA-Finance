@@ -57,7 +57,8 @@ function unirLista(store, loc, rem, bor) {
     if (t && t >= (x.updatedAt || 0)) continue;
     const pagos = x.pagos || [];
     const quedan = pagos.filter(p => !(p.t && bor[`p:${p.t}`]));
-    lista.push(quedan.length !== pagos.length ? { ...x, pagos: quedan, abo: r2(quedan.reduce((s, p) => s + p.monto, 0)) } : x.abo !== r2(pagos.reduce((s, p) => s + p.monto, 0)) ? { ...x, abo: r2(pagos.reduce((s, p) => s + p.monto, 0)) } : x);
+    const acum = y => (y.acum ? { ...y, imp: y.abo } : y);
+    lista.push(acum(quedan.length !== pagos.length ? { ...x, pagos: quedan, abo: r2(quedan.reduce((s, p) => s + p.monto, 0)) } : x.abo !== r2(pagos.reduce((s, p) => s + p.monto, 0)) ? { ...x, abo: r2(pagos.reduce((s, p) => s + p.monto, 0)) } : x));
   }
   const omit = new Map();
   lista.forEach(x => {

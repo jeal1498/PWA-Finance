@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v338';
+const APP_VERSION = 'v339';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -308,7 +308,8 @@ function porPersona(pagos) {
   pagos.forEach(p => { if (PERSONAS[p.quien]) por[p.quien] = r2(por[p.quien] + p.monto); else sin = r2(sin + p.monto); });
   return { por, sin };
 }
-const syncAbo = m => { m.abo = r2((m.pagos || []).reduce((t, p) => t + p.monto, 0)); };
+/* `acum` (v339): pago acumulable (p. ej. Combustible del mes): su importe es siempre lo abonado. */
+const syncAbo = m => { m.abo = r2((m.pagos || []).reduce((t, p) => t + p.monto, 0)); if (m.acum) m.imp = m.abo; };
 /* Lo que ya tenía abonado y no tiene historial pasa a un solo abono sin fecha. */
 [movimientos, metas].forEach(list => list.forEach(m => { if (!Array.isArray(m.pagos)) m.pagos = m.abo > 0 ? [{ fecha: null, monto: m.abo }] : []; }));
 
@@ -2192,7 +2193,8 @@ function sanear(list) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.fecha)) || typeof x.conc !== 'string' || !Number.isFinite(+x.imp) || +x.imp < 0) continue;
     const pagos = Array.isArray(x.pagos) ? x.pagos.filter(p => p && Number.isFinite(+p.monto) && +p.monto > 0).map(p => ({ fecha: p.fecha || null, monto: +p.monto, ...(p.quien ? { quien: String(p.quien) } : {}), ...(Number.isFinite(+p.t) && +p.t > 0 ? { t: +p.t } : {}) })) : [];
     ids.add(x.id);
-    ok.push({ ...x, imp: +x.imp, pagos, abo: r2(pagos.reduce((t, p) => t + p.monto, 0)) });
+    const abo = r2(pagos.reduce((t, p) => t + p.monto, 0));
+    ok.push({ ...x, imp: x.acum ? abo : +x.imp, pagos, abo });
   }
   return ok;
 }
