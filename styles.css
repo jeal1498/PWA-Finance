@@ -1727,3 +1727,6 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 .pv-l.danger { display: inline-flex; align-items: center; gap: 6px; }
 .pv-dot { width: 11px; height: 11px; box-sizing: border-box; flex: none; border-radius: 50%; border: 1.5px solid var(--danger-text); transition: background .15s, box-shadow .15s; }
 .pv-dot.on { background: var(--danger); border-color: var(--danger); box-shadow: 0 0 0 3px rgb(239 68 68 / .22); }
+
+/* v336: «nada atrasado» cabe en una línea dentro del mosaico */
+body .pv-g3 .pv-c.vacio b { font-family: var(--font); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
