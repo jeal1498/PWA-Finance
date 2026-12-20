@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v340';
+const APP_VERSION = 'v341';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -706,11 +706,10 @@ function itemsApartar(base, iniMes) {
   const atr = state.provF.includes('ya');
   return base.filter(m => !esOperativo(m)).map(m => ({ m, total: r2((atr || daysFromToday(m.date) >= 0 ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
 }
-/* Total visible (v340): los importes del mes; con Atrasados apagado se le resta lo atrasado del mes y con él encendido se le suma lo pendiente de meses anteriores (si el círculo los incluye). */
+/* Total visible (v341): todos los importes del mes, fijo; con Atrasados encendido se le suma lo pendiente de meses anteriores (si el círculo los incluye). */
 function totalVisible(base, iniMes) {
   const tot = sum(base.filter(m => m.date >= iniMes), 'imp');
-  if (state.provF.includes('ya')) return r2(tot + sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente'));
-  return r2(tot - sum(base.filter(m => m.date >= iniMes && m.pendiente > 0 && daysFromToday(m.date) < 0), 'pendiente'));
+  return r2(tot + (state.provF.includes('ya') ? sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente') : 0)); /* v341: lo del mes siempre suma completo */
 }
 /* Día sin apartado (v323): domingo, 25-dic y 1-ene. */
 const diaLibre = f => f.getDay() === 0 || (f.getMonth() === 11 && f.getDate() === 25) || (f.getMonth() === 0 && f.getDate() === 1);

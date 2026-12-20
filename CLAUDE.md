@@ -167,3 +167,5 @@ En este orden:
 **v335:** los **gastos operativos** («Gas $300/Mant $200», ids `comb-`; `esOperativo()`) ya no entran al apartado: se excluyen de `itemsApartar()` (reparto de «Por apartar», Diario y Semanal) y del mes pasado en `calcularPlan()`. Siguen saliendo en «Vencen este día» y en los totales.
 
 **v340:** el mosaico **Atrasados** decide si lo atrasado (saldo con fecha antes de hoy) cuenta en **Diario, Semanal y el reparto de la tabla** (`itemsApartar()`), sea del mes o de meses anteriores; antes lo atrasado del mes contaba siempre. El **círculo** del mosaico sigue decidiendo si entran los de meses anteriores. El **Total** (`totalVisible()`, Inicio/General e imagen del mes) resta lo atrasado del mes con Atrasados apagado y suma lo de meses anteriores con él encendido. El círculo tiene un área de toque más grande.
+
+**v341:** el **Total** vuelve a ser fijo con todo lo del mes (`totalVisible()`): apagar Atrasados ya no le resta lo atrasado del mes; solo le suma lo de meses anteriores con Atrasados encendido y el círculo. Diario, Semanal y el reparto siguen como en v340.
