@@ -79,7 +79,7 @@ const catOf = str => CATS.find(c => c.id === catLabelOf(str)) || { id: catLabelO
    Lo que solo es de esta pantalla (tema, agrupación) queda en localStorage.
    ========================================================= */
 /* Versión visible al final de cada pantalla: súbela junto con CACHE en sw.js. */
-const APP_VERSION = 'v339';
+const APP_VERSION = 'v340';
 const KEYS = { theme: 'finanzas_theme', group: 'finanzas_grouping', hint: 'finanzas_hint_swipe', view: 'finanzas_vista', cat: 'finanzas_ultima_cat' };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -702,7 +702,15 @@ function itemsApartar(base, iniMes) {
   const { year, month } = state.month, k = pv.mesKey(year, month), cur = HOY.getFullYear() * 12 + HOY.getMonth(), vis = year * 12 + month;
   const ini = vis === cur ? HOY.getDate() : 1, marcas = new Map();
   if (vis >= cur) pv.marcasDe(prov, k).forEach(x => { if (x.dia >= ini && provMarca(k, x.dia, x.id)) (marcas.get(x.id) || marcas.set(x.id, []).get(x.id)).push(x); });
-  return base.filter(m => !esOperativo(m)).map(m => ({ m, total: r2((m.date >= iniMes || state.provF.includes('ya') ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
+  /* v340: lo atrasado (saldo con fecha antes de hoy), del mes o de meses anteriores, solo entra con el mosaico Atrasados encendido; el círculo decide si están los de meses anteriores. */
+  const atr = state.provF.includes('ya');
+  return base.filter(m => !esOperativo(m)).map(m => ({ m, total: r2((atr || daysFromToday(m.date) >= 0 ? m.pendiente : 0) + (marcas.get(m.id) || []).reduce((t, x) => t + x.monto, 0)) })).filter(x => x.total > 0);
+}
+/* Total visible (v340): los importes del mes; con Atrasados apagado se le resta lo atrasado del mes y con él encendido se le suma lo pendiente de meses anteriores (si el círculo los incluye). */
+function totalVisible(base, iniMes) {
+  const tot = sum(base.filter(m => m.date >= iniMes), 'imp');
+  if (state.provF.includes('ya')) return r2(tot + sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente'));
+  return r2(tot - sum(base.filter(m => m.date >= iniMes && m.pendiente > 0 && daysFromToday(m.date) < 0), 'pendiente'));
 }
 /* Día sin apartado (v323): domingo, 25-dic y 1-ene. */
 const diaLibre = f => f.getDay() === 0 || (f.getMonth() === 11 && f.getDate() === 25) || (f.getMonth() === 0 && f.getDate() === 1);
@@ -721,7 +729,7 @@ function ritmoApartar(pagos, ini, base) {
 function kpisMosaicos() {
   const { base, nDias, nSem, dia, sem } = metasInicio(true), F = state.provF, iniMes = new Date(state.month.year, state.month.month, 1);
   const tot = sum(base.filter(m => m.date >= iniMes), 'imp'), ya = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) < 0), fut = base.filter(m => m.pendiente > 0 && daysFromToday(m.date) >= 0);
-  const totVis = r2(tot + (F.includes('ya') ? sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente') : 0));
+  const totVis = totalVisible(base, iniMes);
   return { tot: totVis, dia, nDias, sem, nSemTxt: String(nSem).replace(/\.0$/, ''), abo: sum(base, 'abo'), porV: sum(fut, 'pendiente'), atr: sum(ya, 'pendiente') };
 }
 /* Mosaicos de Inicio (fila de mes, Pagado | Pendiente | Total, Atrasados, Por vencer y Día | Semana); los usan Inicio y Provisión. */
@@ -741,7 +749,7 @@ function inicioMosaicosHTML() {
   const hayAnt = isCurrentMonth() && movimientos.some(x => { const m = procesar(x); return m.estado === 'Vencido' && m.date < iniMes; });
   const verAnt = hayAnt || state.provPrev, sinAtr = yaVacio && !verAnt;
   /* Total fijo (v293): los importes del mes; con Atrasados encendido se le suma lo pendiente de meses anteriores. Pagado y Pendiente no lo mueven. */
-  const totVis = r2(tot + (F.includes('ya') ? sum(base.filter(m => m.date < iniMes && m.pendiente > 0), 'pendiente') : 0));
+  const totVis = totalVisible(base, iniMes);
   /* Pendiente es el «padre»: enciende Por vencer y ¡Pagar ya! juntos; cada uno se apaga solo. Pagado + Por vencer + ¡Pagar ya! = Total. Día y Semana solo cambian el monto. */
   return `
     <div class="pv-head"><button type="button" class="cal-arr" data-action="shift-month" data-d="-1" aria-label="Mes anterior">‹</button>${mesBar()}<button type="button" class="cal-arr" data-action="shift-month" data-d="1" aria-label="Mes siguiente">›</button></div>

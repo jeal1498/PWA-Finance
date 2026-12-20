@@ -1725,7 +1725,8 @@ body[data-view="provision"] .cal-tit b { font-family: var(--font); }
 
 /* v334: aro de «atrasados de meses anteriores» a la derecha del rótulo de Atrasados */
 .pv-l.danger { display: inline-flex; align-items: center; gap: 6px; }
-.pv-dot { width: 11px; height: 11px; box-sizing: border-box; flex: none; border-radius: 50%; border: 1.5px solid var(--danger-text); transition: background .15s, box-shadow .15s; }
+.pv-dot { position: relative; width: 11px; height: 11px; box-sizing: border-box; flex: none; border-radius: 50%; border: 1.5px solid var(--danger-text); transition: background .15s, box-shadow .15s; }
+.pv-dot::after { content: ''; position: absolute; inset: -12px; } /* v340: área de toque más grande */
 .pv-dot.on { background: var(--danger); border-color: var(--danger); box-shadow: 0 0 0 3px rgb(239 68 68 / .22); }
 
 /* v336: «nada atrasado» cabe en una línea dentro del mosaico */
